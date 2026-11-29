@@ -54,6 +54,8 @@
           <a href="#pioneers">الرواد</a>
           <a href="#concepts">المفاهيم</a>
           <a href="#application">التطبيق</a>
+          <a class="nqd-lab__nav-link" href="#lab">المختبر</a>
+          <a class="nqd-lab__nav-link" href="#quiz">اختبر فهمك</a>
         </nav>
         <a class="nqd-btn nqd-btn--accent nqd-nav__cta" href="#application">ابدأ القراءة</a>
         <button class="nqd-nav__toggle" type="button" aria-expanded="false" aria-controls="nqd-menu" aria-label="فتح القائمة">
@@ -493,6 +495,67 @@
         </div>
       </section>
 
+      <section class="nqd-section nqd-lab" id="lab">
+        <div class="nqd-shell">
+          <header class="nqd-section__head" data-reveal>
+            <p class="nqd-eyebrow"><span></span> تطبيق</p>
+            <h2>صنّف الدليل على ثلاثية تين</h2>
+            <p class="nqd-lead">أمامك تسع بطاقات مستخرجة من قراءة «الأيام». اقرأ كل دليل، ثم صنّفه: هل يعود إلى العرق أم البيئة أم الزمان؟ بعد كل اختيار يظهر التفسير وتُقفل البطاقة. لا سحب ولا إفلات؛ انقر فقط.</p>
+          </header>
+
+          <div class="nqd-lab__bar" data-reveal>
+            <span id="nqd-lab-progress-text">0 / 9</span>
+            <div class="nqd-lab__track" role="progressbar" aria-label="تقدّم تصنيف البطاقات" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
+              <i id="nqd-lab-progress-fill"></i>
+            </div>
+          </div>
+
+          <p class="nqd-lab__loading" id="nqd-lab-loading" role="status">جارٍ تحميل بطاقات المختبر…</p>
+          <p class="nqd-lab__error" id="nqd-lab-error" role="alert" hidden>تعذّر تحميل بطاقات المختبر الآن. تحقّق من اتصالك ثم أعد المحاولة.</p>
+
+          <div class="nqd-lab__grid" id="nqd-lab-grid"></div>
+
+          <div class="nqd-lab__footer">
+            <p class="nqd-lab__complete" id="nqd-lab-complete" role="status" hidden>أتممت التصنيف كاملًا. أعد المحاولة لخلط البطاقات من جديد.</p>
+            <button class="nqd-btn nqd-btn--ghost" type="button" id="nqd-lab-reset">أعد المحاولة</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="nqd-section nqd-concepts nqd-dark nqd-quiz" id="quiz">
+        <div class="nqd-shell">
+          <header class="nqd-section__head" data-reveal>
+            <p class="nqd-eyebrow"><span></span> تقويم</p>
+            <h2>اختبر فهمك</h2>
+            <p class="nqd-lead">خمسة أسئلة قصيرة تقيس فهمك للمنهج التاريخي وثلاثية تين. اختر إجابة واحدة؛ ستظهر الإجابة الصحيحة والشرح فورًا.</p>
+          </header>
+
+          <p class="nqd-quiz__loading" id="nqd-quiz-loading" role="status">جارٍ تحميل الأسئلة…</p>
+          <p class="nqd-quiz__error" id="nqd-quiz-error" role="alert" hidden>تعذّر تحميل أسئلة الاختبار الآن. تحقّق من اتصالك ثم أعد تحميل الصفحة.</p>
+
+          <div class="nqd-quiz__panel" id="nqd-quiz-panel" hidden>
+            <div class="nqd-quiz__head">
+              <span class="nqd-quiz__step" id="nqd-quiz-progress">سؤال 1 من 5</span>
+              <span class="nqd-quiz__best" id="nqd-quiz-best">أفضل نتيجة: —</span>
+            </div>
+            <div id="nqd-quiz-body">
+              <h3 class="nqd-quiz__question" id="nqd-quiz-question" tabindex="-1"></h3>
+              <div class="nqd-quiz__choices" id="nqd-quiz-choices"></div>
+              <div class="nqd-quiz__feedback" id="nqd-quiz-feedback" role="status" aria-live="polite" hidden></div>
+              <div class="nqd-quiz__actions">
+                <button class="nqd-btn nqd-btn--paper" type="button" id="nqd-quiz-next" hidden>السؤال التالي</button>
+              </div>
+            </div>
+            <div class="nqd-quiz__result" id="nqd-quiz-result" role="status" aria-live="polite" hidden>
+              <p class="nqd-quiz__result-label">نتيجتك</p>
+              <p class="nqd-quiz__result-score" id="nqd-quiz-result-score">أجبت عن 0 من 5</p>
+              <p class="nqd-quiz__result-note" id="nqd-quiz-result-note"></p>
+              <button class="nqd-btn nqd-btn--paper" type="button" id="nqd-quiz-restart">أعد الاختبار</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="nqd-closing nqd-dark">
         <div class="nqd-shell nqd-closing__inner" data-reveal>
           <p class="nqd-eyebrow"><span></span> الخلاصة</p>
@@ -519,6 +582,8 @@
             <a href="#pioneers">الرواد</a>
             <a href="#concepts">المفاهيم</a>
             <a href="#application">التطبيق</a>
+            <a href="#lab">المختبر</a>
+            <a href="#quiz">اختبر فهمك</a>
           </nav>
         </div>
         <details class="nqd-sources">
@@ -532,6 +597,8 @@
         </details>
         <div class="nqd-footer__bottom">
           <span>© 2026 روافد</span>
+          <span>تنفيذ: جاسم الفارسي</span>
+          <a href="https://rawafid.basirah.me/">هذه الصفحة جزء من موقع منصة روافد</a>
           <a href="#top">إلى الأعلى ↑</a>
         </div>
       </div>
