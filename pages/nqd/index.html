@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#F7F2E8">
   <title>المنهج التاريخي | مختبر النقد الأدبي</title>
   <meta name="description" content="صفحة تفاعلية عن المنهج التاريخي في النقد الأدبي: ثلاثية تين، ورواد المنهج، وتطبيق على «الأيام» لطه حسين.">
   <link rel="stylesheet" href="../../fonts/fonts.css">
@@ -15,11 +15,9 @@
 
     <header class="nqd-nav" id="nqd-nav">
       <div class="nqd-shell nqd-nav__inner">
-        <a class="nqd-brand" href="#top" aria-label="روافد — أعلى الصفحة">
-          <span class="nqd-brand__copy">
-            <strong>روافد</strong>
-            <small>مختبر النقد الأدبي</small>
-          </span>
+        <a class="nqd-masthead" href="#top" aria-label="النقد الحديث — أعلى الصفحة">
+          <span class="nqd-masthead__title">النقد الحديث</span>
+          <span class="nqd-masthead__sub">دفتر تطبيقي في المنهج التاريخي</span>
         </a>
         <nav class="nqd-nav__menu" id="nqd-menu" aria-label="التنقل في الصفحة">
           <a href="#method">المنهج</a>
@@ -27,9 +25,8 @@
           <a href="#concepts">المفاهيم</a>
           <a href="#application">التطبيق</a>
           <a class="nqd-lab__nav-link" href="#lab">المختبر</a>
-          <a class="nqd-lab__nav-link" href="#quiz">اختبر فهمك</a>
+          <a class="nqd-lab__nav-link" href="#quiz">الاختبار</a>
         </nav>
-        <a class="nqd-nav__back" href="https://rawafid.basirah.me/">العودة إلى روافد</a>
         <button class="nqd-nav__toggle" type="button" aria-expanded="false" aria-controls="nqd-menu" aria-label="فتح القائمة">
           <span></span>
           <span></span>
@@ -53,18 +50,25 @@
               </p>
             </div>
 
-            <aside class="nqd-toc" aria-labelledby="nqd-toc-title">
-              <p class="nqd-toc__title" id="nqd-toc-title">محتويات الصفحة</p>
-              <ol>
-                <li><a href="#method"><span>01</span>المنهج</a></li>
-                <li><a href="#pioneers"><span>02</span>الرواد</a></li>
-                <li><a href="#concepts"><span>03</span>المفاهيم</a></li>
-                <li><a href="#application"><span>04</span>التطبيق</a></li>
-                <li><a href="#conclusion"><span>05</span>الخلاصة</a></li>
-                <li><a class="nqd-toc__tool" href="#lab">المختبر</a></li>
-                <li><a class="nqd-toc__tool" href="#quiz">اختبر فهمك</a></li>
-              </ol>
-            </aside>
+            <div class="nqd-hero__aside">
+              <figure class="nqd-portrait nqd-portrait--hero">
+                <img src="images/taine.svg" alt="صورة تجريبية لهيبوليت تين" width="800" height="1000" loading="eager" decoding="async">
+                <figcaption>هيبوليت تين · 1828 — 1893 · صورة تجريبية</figcaption>
+              </figure>
+
+              <aside class="nqd-toc" aria-labelledby="nqd-toc-title">
+                <p class="nqd-toc__title" id="nqd-toc-title">محتويات الصفحة</p>
+                <ol>
+                  <li><a href="#method"><span>01</span>المنهج</a></li>
+                  <li><a href="#pioneers"><span>02</span>الرواد</a></li>
+                  <li><a href="#concepts"><span>03</span>المفاهيم</a></li>
+                  <li><a href="#application"><span>04</span>التطبيق</a></li>
+                  <li><a href="#conclusion"><span>05</span>الخلاصة</a></li>
+                  <li><a class="nqd-toc__tool" href="#lab">المختبر</a></li>
+                  <li><a class="nqd-toc__tool" href="#quiz">اختبر فهمك</a></li>
+                </ol>
+              </aside>
+            </div>
           </div>
         </div>
       </section>
@@ -148,15 +152,23 @@
                   </div>
                 </div>
                 <div class="nqd-pioneer__body">
-                  <p class="nqd-kicker">ناقد ومؤرخ أدبي</p>
-                  <h3>شوقي ضيف</h3>
-                  <p class="nqd-pioneer__role">جسر المنهج إلى العربية</p>
+                  <div class="nqd-pioneer__intro">
+                    <figure class="nqd-portrait nqd-portrait--card">
+                      <img src="images/dayf.svg" alt="صورة تجريبية لشوقي ضيف" width="800" height="1000" loading="lazy" decoding="async">
+                      <figcaption>شوقي ضيف · 1910 — 2005 · صورة تجريبية</figcaption>
+                    </figure>
+                    <div class="nqd-pioneer__intro-copy">
+                      <p class="nqd-kicker">ناقد ومؤرخ أدبي</p>
+                      <h3>شوقي ضيف</h3>
+                      <p class="nqd-pioneer__role">جسر المنهج إلى العربية</p>
+                      <ul class="nqd-tags">
+                        <li>مصر</li>
+                        <li>البحث الأدبي</li>
+                        <li>تاريخ الأدب العربي</li>
+                      </ul>
+                    </div>
+                  </div>
                   <p class="nqd-pioneer__desc">وصل المنهج التاريخي بالتراث العربي، ودرس النقد العربي الحديث بوعيٍ تاريخيٍّ. في «البحث الأدبي» و«تاريخ الأدب العربي» جمع بين التحليل الفني والتوثيق التاريخي، فصار النص حدثًا في سياقه لا قطعةً معزولة.</p>
-                  <ul class="nqd-tags">
-                    <li>مصر</li>
-                    <li>البحث الأدبي</li>
-                    <li>تاريخ الأدب العربي</li>
-                  </ul>
                   <p class="nqd-pioneer__thesis"><span>فكرته المركزية</span> التاريخ ليس خلفيةً للنص، بل بنيةٌ تدخل في تشكيله.</p>
                 </div>
               </article>
@@ -256,10 +268,16 @@
 
             <div class="nqd-app-grid">
               <article class="nqd-reading" data-reveal>
-                <div class="nqd-reading__head">
-                  <p class="nqd-kicker">قراءة تحليلية · في روح النص</p>
-                  <h3>طفولة بين الريف والأزهر وباريس</h3>
-                  <p class="nqd-reading__note">قراءة تحليلية من إعداد المشروع، مستوحاة من سيرة «الأيام»، وليست اقتباسًا حرفيًّا منها.</p>
+                <div class="nqd-reading__intro">
+                  <div class="nqd-reading__head">
+                    <p class="nqd-kicker">قراءة تحليلية · في روح النص</p>
+                    <h3>طفولة بين الريف والأزهر وباريس</h3>
+                    <p class="nqd-reading__note">قراءة تحليلية من إعداد المشروع، مستوحاة من سيرة «الأيام»، وليست اقتباسًا حرفيًّا منها.</p>
+                  </div>
+                  <figure class="nqd-portrait nqd-portrait--card">
+                    <img src="images/taha.svg" alt="صورة تجريبية لطه حسين" width="800" height="1000" loading="lazy" decoding="async">
+                    <figcaption>طه حسين · 1889 — 1973 · صورة تجريبية</figcaption>
+                  </figure>
                 </div>
                 <p class="nqd-annotated">في «الأيام» يعود طه حسين إلى طفولةٍ تشكّلت بين دفء <button class="nqd-ref" type="button" data-tip="البيئة الأولى: الصعيد والبيت الريفي والكُتّاب. تشكّل هذه البيئة حسّ طه حسين باللغة والذاكرة الشفاهية." aria-describedby="nqd-floating-tip">الريف المصري</button> وصمت <button class="nqd-ref" type="button" data-tip="ليست مجرد حادثة سيرة؛ بل تجربة تأسيسية تعيد توزيع الحواس وعلاقة الكاتب بالعالم واللغة." aria-describedby="nqd-floating-tip">فقدان البصر</button>. تلقّى في <button class="nqd-ref" type="button" data-tip="مؤسسة تعليمية تقليدية تحفظ النص القرآني واللغة، وتمنح الطفل أولى أدوات التعبير." aria-describedby="nqd-floating-tip">الكُتّاب</button> أولى صور اللغة، ثم دخل <button class="nqd-ref" type="button" data-tip="بيئة مؤسسية محافظة، تضع الطالب أمام علوم اللغة والدين، وتثير في الوقت نفسه أسئلة النهضة والتجديد." aria-describedby="nqd-floating-tip">الأزهر</button> فاصطدم بمنظومةٍ تعليميةٍ تقليدية، قبل أن يعبر إلى <button class="nqd-ref" type="button" data-tip="الزمان الجديد: احتكاك بالمناهج الحديثة في التاريخ والاجتماع والنقد، وأثرها في تحويل النظرة إلى التراث." aria-describedby="nqd-floating-tip">السوربون</button> حيث تعلّم أن يسأل النص عن تاريخه. تتجاور في السيرة حكاية الذات وحكاية وطنٍ ينتقل من التقليد إلى الحداثة؛ ولهذا لا نقرأ «الأيام» كذكرياتٍ خاصة فقط، بل كوثيقةٍ عن تحوّل الوعي العربي في <button class="nqd-ref" type="button" data-tip="لحظة صراع بين التقليد والحداثة، وبين سلطة المؤسسة الدينية وأسئلة الدولة الحديثة." aria-describedby="nqd-floating-tip">مطلع القرن العشرين</button>.</p>
                 <p class="nqd-reading__hint"><span></span> مرّر أو اضغط على الكلمات المميّزة</p>
