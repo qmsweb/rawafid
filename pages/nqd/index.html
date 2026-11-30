@@ -11,6 +11,7 @@
 </head>
 <body class="nqd-page">
   <div id="nqd">
+    <div class="nqd-progress" id="nqd-progress" aria-hidden="true"><span class="nqd-progress__bar" id="nqd-progress-bar"></span></div>
     <a class="nqd-skip" href="#nqd-main">تجاوز إلى المحتوى</a>
 
     <header class="nqd-nav" id="nqd-nav">
@@ -63,11 +64,11 @@
                 </div>
               </div>
             </div>
+            <p class="nqd-prism__caption">ثلاثية تين — اسحب للدوران</p>
             <div class="nqd-prism__controls">
               <button class="nqd-btn nqd-btn--paper" type="button" data-prism-dir="1" aria-label="الوجه السابق">السابق</button>
               <button class="nqd-btn nqd-btn--paper" type="button" data-prism-dir="-1" aria-label="الوجه التالي">التالي</button>
             </div>
-            <p class="nqd-prism__hint">اسحب المنشور، أو استخدم الزرّين.</p>
           </div>
         </div>
       </section>
@@ -735,6 +736,17 @@
                 <div class="nqd-lab__track" role="progressbar" aria-label="تقدّم تصنيف البطاقات" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
                   <i id="nqd-lab-progress-fill"></i>
                 </div>
+                <div class="nqd-lab__steps" id="nqd-lab-steps" aria-hidden="true">
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                  <span class="nqd-lab__step"></span>
+                </div>
               </div>
 
               <p class="nqd-lab__loading" id="nqd-lab-loading" role="status">جارٍ تحميل بطاقات المختبر…</p>
@@ -774,6 +786,7 @@
                 <div class="nqd-quiz__result" id="nqd-quiz-result" role="status" aria-live="polite" hidden>
                   <p class="nqd-quiz__result-label">نتيجتك</p>
                   <p class="nqd-quiz__result-score" id="nqd-quiz-result-score">أجبت عن 0 من 5</p>
+                  <p class="nqd-quiz__result-best" id="nqd-quiz-result-best">أفضل نتيجة: —</p>
                   <p class="nqd-quiz__result-note" id="nqd-quiz-result-note"></p>
                   <button class="nqd-btn nqd-btn--outline" type="button" id="nqd-quiz-restart">أعد الاختبار</button>
                 </div>
@@ -835,5 +848,70 @@
   </div>
   <script src="app.js"></script>
   <script src="nqd-3d.js"></script>
+  <script>
+    /* مؤشر التبويب النشط: يزامن التظليل وaria-current مع القسم الظاهر فعلًا.
+       مستقل تمامًا عن app.js، ويعالج بقاء التبويب الأخير نشطًا فوق الواجهة. */
+    (function () {
+      var menu = document.getElementById("nqd-menu");
+      if (!menu) return;
+      var links = Array.prototype.slice.call(menu.querySelectorAll('a[href^="#"]'));
+      var sections = links.map(function (link) {
+        return document.querySelector(link.getAttribute("href"));
+      });
+      var current = null;
+      var scheduled = false;
+
+      function activeIndex() {
+        if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+          return links.length - 1;
+        }
+        var line = window.innerHeight * 0.45;
+        var found = -1;
+        sections.forEach(function (section, i) {
+          if (section && section.getBoundingClientRect().top <= line) found = i;
+        });
+        return found;
+      }
+
+      function sync() {
+        scheduled = false;
+        var index = activeIndex();
+        links.forEach(function (link, i) {
+          var active = i === index;
+          link.classList.toggle("is-active", active);
+          if (active) {
+            link.setAttribute("aria-current", "location");
+          } else {
+            link.removeAttribute("aria-current");
+          }
+        });
+        if (index === -1) {
+          current = null;
+          return;
+        }
+        if (index !== current && menu.scrollWidth > menu.clientWidth + 1) {
+          links[index].scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+        current = index;
+      }
+
+      function schedule() {
+        if (scheduled) return;
+        scheduled = true;
+        window.requestAnimationFrame(sync);
+      }
+
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+      if ("MutationObserver" in window) {
+        new MutationObserver(schedule).observe(menu, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["class", "aria-current"]
+        });
+      }
+      sync();
+    })();
+  </script>
 </body>
 </html>
