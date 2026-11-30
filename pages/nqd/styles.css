@@ -2712,3 +2712,137 @@ summary:focus-visible,
     transform: none;
   }
 }
+
+/* ============================================================
+   محطات مضافة: النص · التقويم · الفيلم (مسار ابتكاري مركّب)
+   ============================================================ */
+
+.nqd-stage--verse {
+  text-align: center;
+  padding-block: 34px;
+}
+
+.nqd-verse__kicker {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 0.82rem;
+  color: var(--nqd-accent);
+  margin-bottom: 18px;
+}
+
+.nqd-verse__line {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1.35rem, 4.2vw, 2.15rem);
+  line-height: 2.05;
+  color: var(--nqd-text);
+}
+
+.nqd-verse__note {
+  margin-top: 20px;
+  font-size: 0.86rem;
+  color: var(--nqd-text-faint);
+}
+
+.nqd-triad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.nqd-triad__card {
+  padding: 18px 18px 20px;
+  background: var(--nqd-ink);
+  border: 1px solid var(--nqd-line);
+  border-top: 2px solid var(--nqd-accent);
+  border-radius: var(--radius-md);
+  color: var(--nqd-text);
+}
+
+.nqd-triad__label {
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: var(--nqd-accent);
+  margin-bottom: 8px;
+}
+
+.nqd-triad__card p {
+  font-size: 0.93rem;
+  line-height: 1.95;
+  color: var(--nqd-text-soft);
+}
+
+.nqd-eval {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.nqd-eval__card {
+  padding: 20px;
+  background: var(--nqd-paper);
+  border: 1px solid var(--nqd-line-ink);
+  border-top: 3px solid var(--nqd-line-ink-strong);
+  border-radius: var(--radius-md);
+}
+
+.nqd-eval__card--pro {
+  border-top-color: var(--nqd-accent);
+}
+
+.nqd-eval__label {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: var(--nqd-ink-deep);
+  margin-bottom: 8px;
+}
+
+.nqd-eval__card p {
+  font-size: 0.96rem;
+  line-height: 1.95;
+  color: var(--nqd-ink-soft);
+}
+
+.nqd-eval__result {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-inline-start: 2px solid var(--nqd-accent);
+  background: rgba(194, 101, 63, 0.06);
+  font-size: 0.98rem;
+  line-height: 1.95;
+  color: var(--nqd-ink-deep);
+}
+
+.nqd-film {
+  margin-top: 18px;
+  background: var(--nqd-ink);
+  border: 1px solid var(--nqd-line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.nqd-film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #000;
+}
+
+.nqd-film figcaption {
+  padding: 12px 16px;
+  border-top: 1px solid var(--nqd-line);
+  font-size: 0.8rem;
+  color: var(--nqd-text-soft);
+}
+
+@media (max-width: 760px) {
+  .nqd-triad,
+  .nqd-eval {
+    grid-template-columns: 1fr;
+  }
+}
