@@ -19,6 +19,7 @@
   --nqd-line-strong: rgba(247, 242, 232, 0.32);
   --nqd-line-ink: rgba(27, 23, 18, 0.18);
   --nqd-line-ink-strong: rgba(27, 23, 18, 0.34);
+  --nqd-scrim: rgba(0, 0, 0, 0.55);
   --radius-lg: 12px;
   --radius-md: 8px;
   --radius-sm: 6px;
@@ -294,6 +295,14 @@ video:focus-visible {
   background: var(--nqd-ink);
   border-bottom: 1px solid var(--nqd-line);
   transition: box-shadow 0.24s ease, border-color 0.24s ease;
+  /* الحاوية لا تعترض اللمس؛ التفاعل لعناصرها فقط */
+  pointer-events: none;
+}
+
+.nqd-nav__inner,
+.nqd-nav__menu,
+.nqd-nav a {
+  pointer-events: auto;
 }
 
 .nqd-nav__inner {
@@ -354,9 +363,11 @@ video:focus-visible {
   width: 100%;
   padding-inline: var(--sp-1);
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  scroll-snap-type: x proximity;
+  /* تمرير لمسي سلس بلا scroll-snap يعاند الإصبع */
+  -webkit-overflow-scrolling: touch;
   -webkit-mask-image: linear-gradient(to right, transparent 0, var(--nqd-ink) 28px);
   mask-image: linear-gradient(to right, transparent 0, var(--nqd-ink) 28px);
 }
@@ -365,27 +376,29 @@ video:focus-visible {
   display: none;
 }
 
+/* الجوال: الهدف اللمسي 48px والحشو 14px يُظهران التبويبات الخمسة الأساسية،
+   والباقي يبقى في الشريط نفسه ويُمرَّر أفقيًا (لا حذف لأي رابط) */
 .nqd-nav__menu a {
+  --tab-pad-x: 14px;
   position: relative;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  min-height: 44px;
-  padding: var(--sp-1) var(--sp-2);
+  min-height: 48px;
+  padding: var(--sp-1) var(--tab-pad-x);
   border-bottom: 0;
   font-size: var(--step--1);
   font-weight: 500;
   line-height: 1.7;
   color: var(--nqd-text-soft);
   white-space: nowrap;
-  scroll-snap-align: start;
   transition: color 0.24s ease;
 }
 
 .nqd-nav__menu a::after {
   content: "";
   position: absolute;
-  inset-inline: var(--sp-2);
+  inset-inline: var(--tab-pad-x);
   bottom: 0;
   height: 2px;
   background: var(--nqd-accent);
@@ -411,19 +424,30 @@ video:focus-visible {
    الواجهة الأولى: قصيرة، عنوان ومكعّب
    ------------------------------------------------------------ */
 .nqd-hero {
-  padding-block: var(--sp-5) var(--sp-6);
+  /* يبدأ بعد الترويسة بمسافة 24px على الهاتف و48px على المكتب */
+  padding-block: var(--sp-4) var(--sp-6);
   border-bottom: 1px solid var(--nqd-line);
 }
 
+/* عمود واحد مركزي في كل المقاسات: نص فوق، منشور تحته */
 .nqd-hero__inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-4);
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: var(--sp-5);
+  max-width: 680px;
+  margin-inline: auto;
+  text-align: center;
 }
 
 .nqd-hero .nqd-eyebrow {
   color: var(--nqd-text-soft);
+}
+
+.nqd-hero__copy {
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
 }
 
 .nqd-hero__title {
@@ -431,8 +455,8 @@ video:focus-visible {
   max-width: 100%;
   font-family: var(--font-serif);
   font-weight: 900;
-  font-size: clamp(2.3rem, 3.6vw, 3.3rem);
-  line-height: 1.12;
+  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+  line-height: 1.2;
   color: var(--nqd-text);
   letter-spacing: -0.01em;
   overflow-wrap: normal;
@@ -444,10 +468,12 @@ video:focus-visible {
 .nqd-hero__lead {
   margin-top: var(--sp-2);
   max-width: 46ch;
+  margin-inline: auto;
   font-size: var(--step-1);
   font-weight: 500;
   line-height: 1.8;
   color: var(--nqd-text-soft);
+  text-align: center;
   text-wrap: pretty;
 }
 
@@ -469,17 +495,23 @@ video:focus-visible {
   width: var(--prism-w);
   max-width: 100%;
   height: var(--prism-h);
-  margin-block: var(--sp-4) var(--sp-3);
+  margin-inline: auto;
   perspective: 1600px;
+  /* الحاوية أيضًا تُبقي التمرير الرأسي للصفحة، لا للمنشور */
+  touch-action: pan-y;
 }
 
 
-/* ميل ثابت للمنشور كي يتّضح عمقه؛ الدوران الداخلي يبقى بخطوات 120° */
+/* ميل ثابت للمنشور كي يتّضح عمقه؛ الدوران الداخلي يبقى بخطوات 120°
+   (المقصّ perspective في .nqd-prism-stage، فيُلغى هنا حتى لا يتضاعف التكبير)
+   وscale يبقي الجسم المرئي داخل مسرح 300×360 بلا تجاوز على النص */
 .nqd-prism-tilt {
   width: 100%;
   height: 100%;
-  transform: perspective(1200px) rotateX(4deg) rotateY(-12deg);
+  transform: rotateX(4deg) rotateY(-12deg) scale(0.9) translateX(34px);
+  transform-origin: center;
   transform-style: preserve-3d;
+  touch-action: pan-y;
 }
 
 .nqd-prism {
@@ -561,8 +593,10 @@ video:focus-visible {
 }
 
 .nqd-prism__controls {
+  position: relative;
+  z-index: 3;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   gap: var(--sp-1);
 }
@@ -578,7 +612,7 @@ video:focus-visible {
 .nqd-prism__caption {
   position: relative;
   z-index: 2;
-  margin-top: var(--sp-1);
+  margin-top: 0;
   font-size: 12px;
   line-height: 1.7;
   color: var(--nqd-text-faint);
@@ -736,6 +770,19 @@ video:focus-visible {
   perspective: 900px;
 }
 
+/* الطبقات زخرفية: لا تعترض لمس الصفحة (التفاعل عبر حاوية .nqd-layers فقط) */
+.nqd-layers__stage,
+.nqd-layers__sheet {
+  pointer-events: none;
+}
+
+/* على الأجهزة اللمسية لا يوجد ميل/تحويم فعلي، فلا حاجة لالتقاط اللمس أصلًا */
+@media (hover: none) {
+  .nqd-layers {
+    pointer-events: none;
+  }
+}
+
 .nqd-layers__stage {
   position: relative;
   width: min(300px, 100%);
@@ -818,6 +865,8 @@ video:focus-visible {
   margin-inline: auto;
   perspective: 1400px;
   overflow: hidden;
+  /* الحلقة زخرفية: الأزرار وحدها تفاعلية */
+  pointer-events: none;
 }
 
 .nqd-ring {
@@ -2909,29 +2958,6 @@ video:focus-visible {
     inset-inline: 0;
   }
 
-  /* الواجهة الأولى: كتلة واحدة متوسطة، نص ومنشور متجاوران بلا تباعد */
-  .nqd-hero__inner {
-    grid-template-columns: minmax(0, 560px) 320px;
-    justify-content: start;
-    gap: 48px;
-    align-items: center;
-    width: 100%;
-    max-width: 1040px;
-    margin-inline: 0 auto;
-  }
-
-  .nqd-hero__copy {
-    justify-self: end;
-    min-width: 0;
-  }
-
-  /* المنشور في بداية عموده، بلا إزاحة سالبة ولا translateX */
-  .nqd-prism-stage {
-    justify-self: start;
-    margin-block: 0;
-    margin-inline: 0;
-  }
-
   /* المحطات: شبكة عمودين داخلية، النص والمرئي متوسّطان رأسيًا */
   .nqd-station > .nqd-shell {
     display: grid;
@@ -3028,36 +3054,17 @@ video:focus-visible {
   .nqd-closing {
     padding-block: var(--sp-7) var(--sp-7);
   }
-
-  .nqd-prism__controls {
-    position: relative;
-    z-index: 3;
-    margin-top: 24px;
-  }
-
-  .nqd-prism__caption {
-    margin-top: var(--sp-2);
-  }
 }
 
 @media (min-width: 1100px) {
   .nqd-hero {
-    padding-block: var(--sp-7) var(--sp-7);
+    /* المكتب: يبقى الابتداء بعد الترويسة 48px */
+    padding-block: var(--sp-6) var(--sp-7);
   }
 }
 
-/* جوال ولوحي: المنشور بعد النص داخل التدفق، بلا تراكب ولا ميل */
+/* جوال ولوحي: لا قواعد عمودين للواجهة الأولى؛ عمود واحد مركزي من الأساس */
 @media (max-width: 899px) {
-  .nqd-hero__inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    align-items: start;
-  }
-
-  .nqd-hero__copy {
-    min-width: 0;
-  }
-
   .nqd-hero__title {
     overflow-wrap: break-word;
   }
@@ -3065,22 +3072,21 @@ video:focus-visible {
   .nqd-hero__object {
     position: relative;
     width: 100%;
-    margin-top: var(--sp-5);
-    gap: 0;
   }
 
+  /* بلا ميل على الجوال، مع تصغير بسيط كي يبقى الوجه داخل مسرح 220×270 */
   .nqd-prism-tilt {
-    transform: none;
+    transform: scale(0.84);
+    transform-origin: center;
   }
 
   .nqd-prism-stage {
-    --prism-w: 200px;
-    --prism-h: 240px;
-    --prism-z: 100px;
+    --prism-w: 220px;
+    --prism-h: 270px;
+    --prism-z: 110px;
     position: relative;
-    width: 200px;
-    height: 240px;
-    margin-block: 0;
+    width: 220px;
+    height: 270px;
     margin-inline: auto;
     perspective: 900px;
   }
@@ -3090,11 +3096,9 @@ video:focus-visible {
   }
 
   .nqd-prism__panel {
-    width: 200px;
-    height: 240px;
     padding: var(--sp-3);
     gap: 6px;
-    transform: rotateY(calc(var(--i, 0) * 120deg)) translateZ(100px);
+    transform: rotateY(calc(var(--i, 0) * 120deg)) translateZ(var(--prism-z));
   }
 
   .nqd-prism__term {
@@ -3113,17 +3117,13 @@ video:focus-visible {
     font-size: var(--step--1);
   }
 
-  .nqd-prism__controls {
-    margin-top: var(--sp-2);
-  }
-
   .nqd-prism__hint {
     margin-top: var(--sp-2);
   }
 
-  /* التعليق تحت المنشور: مسافة تفصله عنه ونص بعيد عن حوافه */
+  /* التعليق تحت المنشور: النص بعيد عن حوافه والمسافة تأتي من gap */
   .nqd-prism__caption {
-    margin-top: 16px;
+    margin-top: 0;
     padding-inline: var(--sp-3);
   }
 }
@@ -3289,5 +3289,206 @@ video:focus-visible {
   .nqd-triad,
   .nqd-eval {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   تنقّل سفلي شبيه بالتطبيقات (جوال) + لوحة «المزيد»
+   الشريط ثابت أسفل الشاشة، والنص وحده داخل التبويبات.
+   ============================================================ */
+.nqd-tabbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 120;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--nqd-ink);
+  border-top: 1px solid var(--nqd-line-strong);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nqd-tabbar a,
+.nqd-tabbar__more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 2px solid transparent;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--nqd-text-soft);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.nqd-tabbar a:hover,
+.nqd-tabbar__more:hover,
+.nqd-tabbar a.is-active,
+.nqd-tabbar a[aria-current="location"],
+.nqd-tabbar__more[aria-expanded="true"] {
+  color: var(--nqd-text);
+}
+
+.nqd-tabbar a.is-active,
+.nqd-tabbar a[aria-current="location"],
+.nqd-tabbar__more[aria-expanded="true"] {
+  border-top-color: var(--nqd-accent);
+}
+
+/* لوحة «كل المحطات»: طبقة معتمة + ورقة سفلية */
+.nqd-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--nqd-scrim);
+}
+
+.nqd-sheet[hidden] {
+  display: none;
+}
+
+.nqd-sheet__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-2);
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--sp-3) var(--gutter) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--nqd-paper);
+  color: var(--nqd-ink-deep);
+  animation: nqd-sheet-rise 0.22s ease-out;
+}
+
+.nqd-sheet__close {
+  grid-column: 2;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--nqd-line-ink);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--nqd-ink-deep);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.nqd-sheet__close:hover {
+  border-color: var(--nqd-line-ink-strong);
+}
+
+.nqd-sheet__title {
+  grid-column: 1;
+  grid-row: 1;
+  font-family: var(--font-serif);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--nqd-ink-deep);
+}
+
+.nqd-sheet__panel ul {
+  grid-column: 1 / -1;
+  margin-top: var(--sp-3);
+  border-top: 1px solid var(--nqd-line-ink);
+}
+
+.nqd-sheet__panel li {
+  border-bottom: 1px solid var(--nqd-line-ink);
+}
+
+.nqd-sheet__panel li:last-child {
+  border-bottom: 0;
+}
+
+.nqd-sheet__panel a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: 2px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--nqd-ink-deep);
+  transition: color 0.2s ease;
+}
+
+.nqd-sheet__panel a:hover {
+  color: var(--nqd-accent);
+}
+
+@keyframes nqd-sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* جوال ولوحي: شريط سفلي بدل تبويبات الترويسة، وترويسة أقصر */
+@media (max-width: 899px) {
+  :root {
+    --header-h: 64px;
+  }
+
+  body.nqd-page {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .nqd-nav__inner {
+    flex-wrap: nowrap;
+    align-items: center;
+    /* 63px + 1px حدّ سفلي = ترويسة 64px */
+    min-height: 63px;
+    padding-block: 0;
+  }
+
+  .nqd-nav__menu {
+    display: none;
+  }
+}
+
+/* شاشات ضيقة جدًا: تصغير طفيف يحفظ التبويبات الخمسة بلا فائض أفقي */
+@media (max-width: 359px) {
+  .nqd-tabbar a,
+  .nqd-tabbar__more {
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .nqd-tabbar,
+  .nqd-sheet {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nqd-sheet__panel {
+    animation: none;
   }
 }

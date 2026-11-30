@@ -846,6 +846,32 @@
       </div>
     </footer>
   </div>
+
+  <nav class="nqd-tabbar" aria-label="محطات الصفحة">
+    <a href="#method">المنهج</a>
+    <a href="#pioneers">الرواد</a>
+    <a href="#concepts">المفاهيم</a>
+    <a href="#lab">المختبر</a>
+    <button class="nqd-tabbar__more" type="button" aria-expanded="false" aria-controls="nqd-sheet">المزيد</button>
+  </nav>
+
+  <div class="nqd-sheet" id="nqd-sheet" hidden role="dialog" aria-modal="true" aria-label="كل المحطات">
+    <div class="nqd-sheet__panel">
+      <button class="nqd-sheet__close" type="button" aria-label="إغلاق">×</button>
+      <p class="nqd-sheet__title">المحطات</p>
+      <ul>
+        <li><a href="#method">المنهج</a></li>
+        <li><a href="#pioneers">الرواد</a></li>
+        <li><a href="#concepts">المفاهيم</a></li>
+        <li><a href="#application">التطبيق</a></li>
+        <li><a href="#verse">النص</a></li>
+        <li><a href="#eval">التقويم</a></li>
+        <li><a href="#film">الفيلم</a></li>
+        <li><a href="#lab">المختبر</a></li>
+      </ul>
+    </div>
+  </div>
+
   <script src="app.js"></script>
   <script src="nqd-3d.js"></script>
   <script>
@@ -860,6 +886,40 @@
       });
       var current = null;
       var scheduled = false;
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      /* في RTL تختلف إشارة scrollLeft بين المتصفحات:
+         «سالب» (كروم/فايرفوكس) أو «عكسي» (سفاري). نكشفها مرة واحدة. */
+      var rtlScrollModel = "";
+
+      function detectScrollModel() {
+        if (rtlScrollModel) return rtlScrollModel;
+        var before = menu.scrollLeft;
+        menu.scrollLeft = 1;
+        rtlScrollModel = menu.scrollLeft === 0 ? "negative" : "reverse";
+        menu.scrollLeft = before;
+        return rtlScrollModel;
+      }
+
+      /* نُمرّر شريط التبويبات أفقيًا فقط؛ لا نُحرّك الصفحة أبدًا */
+      function centerTab(active) {
+        var max = menu.scrollWidth - menu.clientWidth;
+        if (max < 1) return;
+        var base = 0;
+        if (active.offsetParent && active.offsetParent === menu.offsetParent) {
+          base = menu.offsetLeft;
+        }
+        var left = active.offsetLeft - base
+          - menu.clientWidth / 2
+          + active.offsetWidth / 2;
+        if (window.getComputedStyle(menu).direction === "rtl") {
+          left = detectScrollModel() === "negative" ? left - max : max - left;
+        }
+        menu.scrollTo({
+          left: Math.round(left),
+          behavior: reduceMotion.matches ? "auto" : "smooth"
+        });
+      }
 
       function activeIndex() {
         if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
@@ -889,8 +949,8 @@
           current = null;
           return;
         }
-        if (index !== current && menu.scrollWidth > menu.clientWidth + 1) {
-          links[index].scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (index !== current) {
+          centerTab(links[index]);
         }
         current = index;
       }

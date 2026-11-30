@@ -47,23 +47,68 @@
   if (navMenu && "MutationObserver" in window) {
     var navLinks = Array.prototype.slice.call(navMenu.querySelectorAll("a"));
 
+    /* في RTL تختلف إشارة scrollLeft بين المتصفحات:
+       «سالب» (كروم/فايرفوكس) أو «عكسي» (سفاري). نكشفها مرة واحدة. */
+    var rtlScrollModel = "";
+
+    function detectScrollModel() {
+      if (rtlScrollModel) {
+        return rtlScrollModel;
+      }
+      var before = navMenu.scrollLeft;
+      navMenu.scrollLeft = 1;
+      rtlScrollModel = navMenu.scrollLeft === 0 ? "negative" : "reverse";
+      navMenu.scrollLeft = before;
+      return rtlScrollModel;
+    }
+
+    /* نُمرّر شريط الترويسة أفقيًا فقط؛ لا نُحرّك الصفحة أبدًا */
     function centerActiveTab() {
       var active = navMenu.querySelector("a.is-active");
       if (!active) {
         return;
       }
-      var menuRect = navMenu.getBoundingClientRect();
-      var linkRect = active.getBoundingClientRect();
-      if (linkRect.left < menuRect.left + 16 || linkRect.right > menuRect.right - 16) {
-        active.scrollIntoView({
-          behavior: reduceMotion.matches ? "auto" : "smooth",
-          block: "nearest",
-          inline: "center"
-        });
+
+      var max = navMenu.scrollWidth - navMenu.clientWidth;
+      if (max < 1) {
+        return;
       }
+
+      /* left = active.offsetLeft - menu.clientWidth/2 + active.offsetWidth/2
+         مع تصحيح إزاحة القائمة داخل الترويسة (offsetParent مشترك) */
+      var base = 0;
+      if (active.offsetParent && active.offsetParent === navMenu.offsetParent) {
+        base = navMenu.offsetLeft;
+      }
+      var left = active.offsetLeft - base
+        - navMenu.clientWidth / 2
+        + active.offsetWidth / 2;
+
+      var direction = window.getComputedStyle(navMenu).direction;
+      if (direction === "rtl") {
+        left = detectScrollModel() === "negative" ? left - max : max - left;
+      }
+
+      navMenu.scrollTo({
+        left: Math.round(left),
+        behavior: reduceMotion.matches ? "auto" : "smooth"
+      });
+    }
+
+    var lastActiveTab = navMenu.querySelector("a.is-active");
+
+    // كشف النموذج مبكرًا حتى لا يقطع أول تمرير سلس
+    if (navMenu.scrollWidth > navMenu.clientWidth + 1) {
+      detectScrollModel();
     }
 
     var navObserver = new MutationObserver(function () {
+      var active = navMenu.querySelector("a.is-active");
+      // لا نُعيد التمرير إلا عند تغيّر التبويب النشط فعلًا
+      if (active === lastActiveTab) {
+        return;
+      }
+      lastActiveTab = active;
       centerActiveTab();
     });
 
@@ -79,12 +124,17 @@
 
   if (prism) {
     var hint = document.querySelector("[data-prism-hint]");
+    var coarsePointer = window.matchMedia("(pointer: coarse)");
     var stepDeg = 120;
     var angle = 0;
     var dragging = false;
     var pointerId = null;
+    var dragStarted = false;
     var startX = 0;
+    var startY = 0;
     var startAngle = 0;
+    // عتبة px قبل اعتبار اللمس سحبًا أفقيًا مقصودًا
+    var dragThreshold = 10;
     var snapFrame = 0;
     var autoTimer = 0;
     var prismInView = false;
@@ -143,7 +193,23 @@
       });
     }
 
+    /* الأجهزة اللمسية: لا سحب، فالتبديل عبر الأزرار فقط.
+       لذلك نبدّل نص التعليق ونضمن مساحة لمس مريحة للأزرار. */
+    if (coarsePointer.matches) {
+      var prismCaption = document.querySelector(".nqd-prism__caption");
+      if (prismCaption) {
+        prismCaption.textContent = prismCaption.textContent.replace(
+          "اسحب للدوران",
+          "استخدم الزرّين للدوران"
+        );
+      }
+    }
+
     document.querySelectorAll("[data-prism-dir]").forEach(function (button) {
+      if (coarsePointer.matches) {
+        button.style.minHeight = "44px";
+        button.style.minWidth = "44px";
+      }
       button.addEventListener("click", function () {
         var direction = Number(button.getAttribute("data-prism-dir")) || 1;
         if (dragging) {
@@ -162,51 +228,107 @@
       });
     });
 
-    prism.addEventListener("pointerdown", function (event) {
+    /* الأجهزة اللمسية: لا نسجّل السحب إطلاقًا حتى يبقى تمرير الصفحة حرًّا.
+       التبديل يبقى عبر الأزرار فقط. */
+    function onPrismPointerDown(event) {
       if (event.pointerType === "mouse" && event.button !== 0) {
         return;
       }
-      prismInteracted = true;
-      dismissHint();
-      stopPrismAuto();
-      dragging = true;
-      prism.classList.add("is-dragging");
+      // نتجاهل الإصبع الثاني حتى لا تقفز زاوية المنشور
+      if (pointerId !== null && event.pointerId !== pointerId) {
+        return;
+      }
+      // لا احتجاز ولا منع لسلوك اللمس: نسجّل نقطة البداية فقط
       pointerId = event.pointerId;
       startX = event.clientX;
+      startY = event.clientY;
       startAngle = angle;
-      try {
-        prism.setPointerCapture(pointerId);
-      } catch (error) {
-        void error;
-      }
-    });
+      dragStarted = false;
+    }
 
-    prism.addEventListener("pointermove", function (event) {
-      if (!dragging || event.pointerId !== pointerId) {
+    function onPrismPointerMove(event) {
+      if (event.pointerId !== pointerId) {
         return;
       }
-      // سحب أفقي فقط؛ التمرير الرأسي يبقى للصفحة
+
       var dx = event.clientX - startX;
+      var dy = event.clientY - startY;
+
+      if (!dragStarted) {
+        // السحب يبدأ فقط عند نية أفقية واضحة؛ التمرير الرأسي يبقى للصفحة
+        if (Math.abs(dx) <= dragThreshold || Math.abs(dx) <= Math.abs(dy)) {
+          return;
+        }
+        dragStarted = true;
+        dragging = true;
+        prismInteracted = true;
+        dismissHint();
+        stopPrismAuto();
+        prism.classList.add("is-dragging");
+        // نُعيد ضبط نقطة البداية على العتبة حتى لا يقفز المنشور 5° فجأة
+        startX = event.clientX - (dx > 0 ? dragThreshold : -dragThreshold);
+        startAngle = angle;
+        dx = event.clientX - startX;
+        // وهنا فقط نحتجز المؤشر، بعد أن صار السحب فعليًا
+        try {
+          prism.setPointerCapture(pointerId);
+        } catch (error) {
+          void error;
+        }
+      }
+
       angle = startAngle + dx * 0.5;
       renderPrism();
-    });
+    }
 
-    function endDrag(event) {
-      if (!dragging || (event && event.pointerId !== pointerId)) {
+    function endDrag(event, cancelled) {
+      if (event && event.pointerId !== pointerId) {
         return;
       }
-      dragging = false;
-      try {
-        prism.releasePointerCapture(pointerId);
-      } catch (error) {
-        void error;
-      }
+
+      var wasDragging = dragStarted;
+      var id = pointerId;
+
       pointerId = null;
+      dragStarted = false;
+      dragging = false;
+
+      if (wasDragging && id !== null) {
+        try {
+          prism.releasePointerCapture(id);
+        } catch (error) {
+          void error;
+        }
+      }
+
+      if (!wasDragging) {
+        return;
+      }
+
+      if (cancelled) {
+        // pointercancel يعني غالبًا تمريرًا رأسيًا للصفحة:
+        // نُنهي الحالة بهدوء دون التقاط لأقرب خطوة (بلا قفزة زاوية)
+        prism.classList.remove("is-dragging");
+        return;
+      }
+
       snapToStep(Math.round(angle / stepDeg) * stepDeg);
     }
 
-    prism.addEventListener("pointerup", endDrag);
-    prism.addEventListener("pointercancel", endDrag);
+    function onPrismPointerUp(event) {
+      endDrag(event, false);
+    }
+
+    function onPrismPointerCancel(event) {
+      endDrag(event, true);
+    }
+
+    if (!coarsePointer.matches) {
+      prism.addEventListener("pointerdown", onPrismPointerDown);
+      prism.addEventListener("pointermove", onPrismPointerMove);
+      prism.addEventListener("pointerup", onPrismPointerUp);
+      prism.addEventListener("pointercancel", onPrismPointerCancel);
+    }
 
     if ("IntersectionObserver" in window) {
       var prismObserver = new IntersectionObserver(function (entries) {
@@ -399,5 +521,166 @@
       });
     }
     syncQuizBest();
+  }
+
+  /* ----------------------------------------------------------
+     شريط التنقّل السفلي: الرابط النشط + لوحة «المزيد»
+     مستقل تمامًا عن app.js وعن مراقب الترويسة.
+     ---------------------------------------------------------- */
+  var tabbar = document.querySelector(".nqd-tabbar");
+
+  if (tabbar) {
+    var tabLinks = Array.prototype.slice.call(tabbar.querySelectorAll('a[href^="#"]'));
+    var sheet = document.getElementById("nqd-sheet");
+    var sheetPanel = sheet ? sheet.querySelector(".nqd-sheet__panel") : null;
+    var sheetClose = sheet ? sheet.querySelector(".nqd-sheet__close") : null;
+    var moreButton = tabbar.querySelector(".nqd-tabbar__more");
+    var sheetReturnFocus = null;
+
+    /* المحطة الحالية: القسم الذي يعبر شريط منتصف الشاشة */
+    if (tabLinks.length && "IntersectionObserver" in window) {
+      var tabObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) {
+            return;
+          }
+          tabLinks.forEach(function (link) {
+            var active = link.getAttribute("href") === "#" + entry.target.id;
+            link.classList.toggle("is-active", active);
+            if (active) {
+              link.setAttribute("aria-current", "location");
+            } else {
+              link.removeAttribute("aria-current");
+            }
+          });
+        });
+      }, { rootMargin: "-42% 0px -52% 0px", threshold: 0 });
+
+      tabLinks.forEach(function (link) {
+        var section = document.querySelector(link.getAttribute("href"));
+        if (section) {
+          tabObserver.observe(section);
+        }
+      });
+    }
+
+    function isSheetOpen() {
+      return !!sheet && !sheet.hidden;
+    }
+
+    function openSheet() {
+      if (!sheet || isSheetOpen()) {
+        return;
+      }
+      sheetReturnFocus = document.activeElement;
+      if (!sheetReturnFocus || sheetReturnFocus === document.body) {
+        sheetReturnFocus = moreButton;
+      }
+      sheet.hidden = false;
+      if (moreButton) {
+        moreButton.setAttribute("aria-expanded", "true");
+      }
+      var firstLink = sheet.querySelector("ul a");
+      if (firstLink) {
+        firstLink.focus();
+      }
+    }
+
+    function closeSheet(restoreFocus) {
+      if (!isSheetOpen()) {
+        return;
+      }
+      sheet.hidden = true;
+      if (moreButton) {
+        moreButton.setAttribute("aria-expanded", "false");
+      }
+      var target = restoreFocus && sheetReturnFocus && sheetReturnFocus.focus
+        ? sheetReturnFocus
+        : moreButton;
+      sheetReturnFocus = null;
+      if (target && target.focus) {
+        target.focus();
+      }
+    }
+
+    if (moreButton) {
+      moreButton.addEventListener("click", function () {
+        if (isSheetOpen()) {
+          closeSheet(true);
+        } else {
+          openSheet();
+        }
+      });
+    }
+
+    if (sheetClose) {
+      sheetClose.addEventListener("click", function () {
+        closeSheet(true);
+      });
+    }
+
+    if (sheet) {
+      /* النقر على الخلفية يغلق، والنقر على رابط يغلق ثم ينقل التركيز للمحطة */
+      sheet.addEventListener("click", function (event) {
+        if (event.target === sheet) {
+          closeSheet(true);
+          return;
+        }
+        var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
+        if (!link || !sheet.contains(link)) {
+          return;
+        }
+        closeSheet(false);
+        var section = document.querySelector(link.getAttribute("href"));
+        if (!section) {
+          return;
+        }
+        if (!section.hasAttribute("tabindex")) {
+          section.setAttribute("tabindex", "-1");
+        }
+        section.focus({ preventScroll: true });
+      });
+    }
+
+    /* Esc يغلق، وTab يدور داخل اللوحة */
+    document.addEventListener("keydown", function (event) {
+      if (!isSheetOpen()) {
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeSheet(true);
+        return;
+      }
+      if (event.key !== "Tab" || !sheetPanel) {
+        return;
+      }
+      var focusable = sheetPanel.querySelectorAll('a[href], button:not([disabled])');
+      if (!focusable.length) {
+        return;
+      }
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    /* عند العودة إلى سطح المكتب تُغلق اللوحة تصفيرًا للحالة */
+    var sheetMedia = window.matchMedia("(min-width: 900px)");
+
+    function handleSheetMedia() {
+      if (sheetMedia.matches && isSheetOpen()) {
+        closeSheet(false);
+      }
+    }
+
+    if (sheetMedia.addEventListener) {
+      sheetMedia.addEventListener("change", handleSheetMedia);
+    }
   }
 })();
