@@ -120,7 +120,7 @@ function makeAtriumTitleTexture(title) {
   ctx.fillText(title, W / 2, H * 0.44);
 
   ctx.font = `500 72px ${FONT_SANS}`;
-  ctx.fillText("المنهج التاريخي", W / 2, H * 0.44 + 72 * 1.7);
+  ctx.fillText("محطات في النقد الأدبي", W / 2, H * 0.44 + 72 * 1.7);
 
   ctx.font = `400 48px ${FONT_SANS}`;
   ctx.fillStyle = "rgba(20,17,13,0.6)";
@@ -214,7 +214,7 @@ export function buildAtrium(scene, materials, content) {
   group.add(hero);
 
   /* شعار المدخل: نسيج واحد 7.4×3.6 عند (0,4.1,29.6) */
-  const title = String(content?.title || "النقد الحديث").split("|")[0].trim();
+  const title = String(content?.title || "معرض المنهج التاريخي").split("|")[0].trim();
   const logoTexture = makeAtriumTitleTexture(title);
   const logo = flatPanel(logoTexture, 7.4, 3.6, materials);
   logo.position.set(0, 4.1, 29.6);
@@ -233,7 +233,7 @@ export function buildAtrium(scene, materials, content) {
   interactables.push({
     object: logo.userData.panel,
     data: {
-      title: "المنهج التاريخي",
+      title: "معرض المنهج التاريخي",
       body:
         content?.hero?.line ||
         "ثلاثة عوامل تتقاطع في كل نص: العرق، والبيئة، والزمان."
@@ -1535,7 +1535,7 @@ function makeExitPosterTexture(conclusion, references) {
   y += 18;
   ctx.fillStyle = "#14110D";
   ctx.font = `700 28px ${FONT_SANS}`;
-  ctx.fillText("روافد · مختبر النقد الأدبي", W / 2, y);
+  ctx.fillText("مختبر النقد الأدبي", W / 2, y);
   y += 28 * 1.6;
   ctx.fillText("شكرًا لزيارتكم", W / 2, y);
   y += 28 * 1.6;
