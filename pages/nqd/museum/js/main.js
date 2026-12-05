@@ -187,6 +187,26 @@ function enterFilm() {
     filmVideoTexture = texture;
     document.body.classList.add("museum-film-active");
 
+    const playBtn = document.getElementById("film-play");
+    const muteBtn = document.getElementById("film-mute");
+    const progress = document.getElementById("film-progress");
+
+    const setMuteIcon = () => {
+      if (muteBtn) muteBtn.textContent = video.muted ? "🔇" : "🔊";
+    };
+
+    // إلغاء الكتم (volume=1) ثم التشغيل؛ عند رفض autoplay نرجع للكتم كي يشتغل
+    const unmuteAndPlay = () => {
+      video.muted = false;
+      video.volume = 1;
+      video.removeAttribute("muted");
+      video.play().catch(() => {
+        video.muted = true;
+        video.play();
+      });
+      setMuteIcon();
+    };
+
     // M8: أبقِ الشاشة على البوستر (بالعنوان) حتى يضغط الزائر زر التشغيل الكبير
     const overlayPlay = document.getElementById("film-overlay-play");
     if (overlayPlay) {
@@ -194,25 +214,23 @@ function enterFilm() {
         if (!video || !filmExhibits) return;
         filmExhibits.screenMaterial.map = filmVideoTexture;
         filmExhibits.screenMaterial.needsUpdate = true;
-        video.play();
+        unmuteAndPlay();
         overlayPlay.setAttribute("hidden", "");
       });
     }
 
-    const playBtn = document.getElementById("film-play");
-    const muteBtn = document.getElementById("film-mute");
-    const progress = document.getElementById("film-progress");
     if (playBtn) {
       playBtn.addEventListener("click", () => {
         if (!video) return;
-        if (video.paused) video.play();
+        if (video.paused) unmuteAndPlay();
         else video.pause();
       });
     }
     if (muteBtn) {
       muteBtn.addEventListener("click", () => {
         video.muted = !video.muted;
-        muteBtn.textContent = video.muted ? "🔇" : "🔊";
+        if (!video.muted) video.volume = 1;
+        setMuteIcon();
       });
     }
     if (progress) {

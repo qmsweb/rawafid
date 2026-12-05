@@ -993,3 +993,15 @@ body.is-still .loading__bar {
 .film-overlay-play[hidden] {
   display: none;
 }
+
+/* M: عنصر الفيديو يبقى خارج الشاشة لكن قابلًا لتشغيل الصوت (Safari لا يشغّل صوت display:none) */
+.film-audio-source {
+  position: fixed;
+  left: -8px;
+  top: -8px;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
