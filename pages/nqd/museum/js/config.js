@@ -204,7 +204,7 @@ export const STATIONS = [
   {
     id: "film",
     title: "قاعة الفيلم",
-    line: "المنهج في خمس دقائق.",
+    line: "المنهج في ثلاث دقائق ونصف.",
     hero: "hall-film-hero",
     fill: 0.72,
     look: 1,

@@ -664,19 +664,14 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
 
 /* ------------------------------------------------------------
    قاعة المفاهيم — «جدار المصطلحات» (LAYOUT §3)
-   ثماني بطاقات قابلة للقلب على جدار النهاية + لوحة بيان + مقعد.
+   ثماني بطاقات تفتح اللوحة الجانبية عند النقر + لوحة بيان + مقعد.
    ------------------------------------------------------------ */
-function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-}
-
 export function buildConcepts(scene, materials, content) {
   const group = new THREE.Group();
   group.name = "concepts-exhibits";
   scene.add(group);
 
   const interactables = [];
-  const flips = [];
   const concepts = content?.concepts || [];
   const cardW = 1.7;
   const cardH = 1.45;
@@ -693,10 +688,6 @@ export function buildConcepts(scene, materials, content) {
     const x = cardX[col];
     const y = row === 0 ? 3.25 : 1.45;
     const concept = concepts[i] || { num: "", title: "", sub: "", definition: "" };
-
-    const pivot = new THREE.Group();
-    pivot.position.set(x, y, wallZ);
-    hero.add(pivot);
 
     const frontTexture = makePanel({
       num: concept.num,
@@ -715,44 +706,29 @@ export function buildConcepts(scene, materials, content) {
       subPx: 44,
       borderPx: 15
     });
-    const backTexture = makePanel({
-      text: concept.definition,
-      tone: "paper",
-      font: "sans",
-      widthM: cardW,
-      heightM: cardH,
-      padding: 0.08,
-      pixelWidth: 1024,
-      borderPx: 15
-    });
 
-    const front = new THREE.Mesh(
+    const card = new THREE.Mesh(
       new THREE.PlaneGeometry(cardW, cardH),
       makePanelMaterial(frontTexture)
     );
-    front.position.z = 0.008;
-    pivot.add(front);
+    card.position.set(x, y, wallZ);
+    hero.add(card);
 
-    const back = new THREE.Mesh(
-      new THREE.PlaneGeometry(cardW, cardH),
-      makePanelMaterial(backTexture)
-    );
-    back.rotation.y = Math.PI;
-    back.position.z = -0.008;
-    pivot.add(back);
-
-    interactables.push(
-      { object: front, data: { action: "flip", concept: i } },
-      { object: back, data: { action: "flip", concept: i } }
-    );
-    flips.push({ pivot, tween: null });
+    // النقر يفتح اللوحة الجانبية بالمصطلح + التعريف الكامل (لا قلب)
+    interactables.push({
+      object: card,
+      data: {
+        title: concept.title,
+        body: concept.definition || concept.sub || ""
+      }
+    });
   }
 
   /* لوحة البيان: 4.6×1.0 عند y=4.85 فوق البطاقات */
   const statementTexture = makePanel({
     kicker: "المفاهيم",
     text: "ثمانية مصطلحات تفتح النص على سياقه",
-    sub: "اقلب كل بطاقة لقراءة التعريف الكامل",
+    sub: "اضغط على أي بطاقة لقراءة التعريف الكامل",
     color: PALETTE.violet,
     tone: "paper",
     font: "serif",
@@ -770,7 +746,7 @@ export function buildConcepts(scene, materials, content) {
     object: statement.userData.panel,
     data: {
       title: "ثمانية مصطلحات",
-      body: "اقلب كل بطاقة لقراءة التعريف الكامل لكل مصطلح."
+      body: "اضغط على أي بطاقة لقراءة التعريف الكامل لكل مصطلح."
     }
   });
 
@@ -828,39 +804,10 @@ export function buildConcepts(scene, materials, content) {
   blackRing.position.set(0, 0.008, -19.5);
   group.add(blackRing);
 
-  function flip(index) {
-    const panel = flips[index];
-    if (!panel) return;
-    const from = panel.pivot.rotation.y;
-    const to = from + Math.PI;
-    panel.tween = { from, to, t: 0, duration: 0.5 };
-  }
-
-  function resetFlips() {
-    for (const panel of flips) {
-      const from = panel.pivot.rotation.y;
-      panel.tween = { from, to: 0, t: 0, duration: 0.5 };
-    }
-  }
-
   return {
     group,
     interactables,
-    flip,
-    resetFlips,
-    update(dt) {
-      for (const panel of flips) {
-        if (!panel.tween) continue;
-        panel.tween.t = Math.min(1, panel.tween.t + dt / panel.tween.duration);
-        const k = easeInOutCubic(panel.tween.t);
-        panel.pivot.rotation.y =
-          panel.tween.from + (panel.tween.to - panel.tween.from) * k;
-        if (panel.tween.t >= 1) {
-          panel.pivot.rotation.y = panel.tween.to;
-          panel.tween = null;
-        }
-      }
-    },
+    update() {},
     dispose() {
       scene.remove(group);
       group.traverse((object) => {
@@ -1255,7 +1202,7 @@ export function buildFilm(scene, materials, content, posterTexture) {
   group.add(hero);
 
   const fallback = makePanel({
-    text: "المنهج في خمس دقائق",
+    text: "المنهج في ثلاث دقائق ونصف",
     tone: "ink",
     font: "serif",
     widthM: 7.2,

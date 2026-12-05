@@ -498,9 +498,7 @@ async function boot() {
   };
 
   interactions = new Interactions(camera, canvas, (data) => {
-    if (data.action === "flip") {
-      conceptExhibits?.flip(data.concept);
-    } else if (data.action === "lab") {
+    if (data.action === "lab") {
       ui.openInteractive("lab", content);
     } else if (data.action === "quiz") {
       ui.openInteractive("quiz", content);
@@ -623,7 +621,6 @@ window.addEventListener("resize", onResize);
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     ui?.closePanel();
-    conceptExhibits?.resetFlips();
     markDirty();
     return;
   }

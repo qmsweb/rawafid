@@ -5,13 +5,38 @@
 
 const CONTENT_URL = "./data/content.json";
 
+/* يزيل التشكيل (الحركات) مع إبقاء التطويل U+0640 والهمزات */
+const TASHKEEL_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+
+export function stripTashkeel(content) {
+  if (!content || typeof content !== "object") return content;
+
+  // احفظ verse.lines (البيتان يبقيان مشكّلين تمامًا)
+  const verseLines = content.verse?.lines ? content.verse.lines.slice() : null;
+
+  function walk(node) {
+    if (Array.isArray(node)) return node.map(walk);
+    if (node && typeof node === "object") {
+      const out = {};
+      for (const key of Object.keys(node)) out[key] = walk(node[key]);
+      return out;
+    }
+    return typeof node === "string" ? node.replace(TASHKEEL_RE, "") : node;
+  }
+
+  const stripped = walk(content);
+  if (verseLines) stripped.verse.lines = verseLines;
+  return stripped;
+}
+
 export async function loadContent(url = CONTENT_URL) {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`تعذّر تحميل محتوى المعرض (${response.status})`);
   }
   const data = await response.json();
-  return data;
+  // تُطبّق قبل تمرير المحتوى للمشهد فلا يظهر تشكيل في أي لوحة/بطاقة/سؤال
+  return stripTashkeel(data);
 }
 
 export function stationById(content, id) {
