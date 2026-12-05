@@ -292,7 +292,7 @@ export function buildAtrium(scene, materials, content) {
 }
 
 /* ------------------------------------------------------------
-   صور الرواد (SVG) — تُحمّل قبل أول إطار
+   صور الرواد (JPG) — تُحمّل قبل أول إطار
    ------------------------------------------------------------ */
 export async function loadPortraitTextures(content, renderer) {
   const anisotropy = renderer.capabilities.getMaxAnisotropy() || 1;
@@ -301,23 +301,19 @@ export async function loadPortraitTextures(content, renderer) {
   await Promise.all(
     (content?.pioneers || []).map(async (pioneer) => {
       try {
-        const response = await fetch(pioneer.img);
-        if (!response.ok) throw new Error("portrait fetch failed");
-        const svg = await response.text();
-        const blob = new Blob([svg], { type: "image/svg+xml" });
-        const url = URL.createObjectURL(blob);
         const image = new Image();
+        image.decoding = "async";
         await new Promise((resolve, reject) => {
           image.onload = resolve;
           image.onerror = reject;
-          image.src = url;
+          image.src = pioneer.img;
         });
+
         const canvas = document.createElement("canvas");
         canvas.width = 1024;
         canvas.height = 1280;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
 
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
@@ -584,7 +580,7 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
     const label = flatPanel(labelTexture, 1.9, 0.5, materials, {
       border: 0.02
     });
-    label.position.set(x, 0.85, wallZ + 0.02);
+    label.position.set(x, 0.62, wallZ + 0.02);
     hero.add(label);
     interactables.push({
       object: label.userData.panel,
