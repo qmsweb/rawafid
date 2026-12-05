@@ -122,9 +122,9 @@ function makeAtriumTitleTexture(title) {
   ctx.font = `500 72px ${FONT_SANS}`;
   ctx.fillText("المنهج التاريخي", W / 2, H * 0.44 + 72 * 1.7);
 
-  ctx.font = `400 44px ${FONT_SANS}`;
+  ctx.font = `400 48px ${FONT_SANS}`;
   ctx.fillStyle = "rgba(20,17,13,0.6)";
-  ctx.fillText("سحب للدوران · ← → للتنقل", W / 2, H * 0.44 + 72 * 1.7 + 44 * 1.9);
+  ctx.fillText("سحب للدوران · ← → للتنقل", W / 2, H * 0.44 + 72 * 1.7 + 48 * 1.9);
 
   // الحدّ الحبري داخل النسيج
   ctx.strokeStyle = "#14110D";
@@ -213,116 +213,6 @@ export function buildAtrium(scene, materials, content) {
   hero.name = "hall-atrium-hero";
   group.add(hero);
 
-  /* المنصة: أسطوانة r=2.6 h=0.55 يمين البهو عند (4.2,0.275,24.4) */
-  const plinth = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.6, 2.6, 0.55, 72),
-    materials.wallPlain
-  );
-  plinth.position.set(3.2, 0.275, 25.2);
-  plinth.castShadow = true;
-  plinth.receiveShadow = true;
-  group.add(plinth);
-
-  const plinthRing = new THREE.Mesh(
-    new THREE.TorusGeometry(2.6, 0.03, 8, 96),
-    materials.trim
-  );
-  plinthRing.rotation.x = Math.PI / 2;
-  plinthRing.position.set(3.2, 0.55, 25.2);
-  group.add(plinthRing);
-
-  /* المكعب الزجاجي 1.5 م فوق المنصة عند (3.2, 1.3, 25.2) */
-  const cubePivot = new THREE.Group();
-  cubePivot.position.set(3.2, 1.3, 25.2);
-  cubePivot.rotation.y = 0.52;
-  group.add(cubePivot);
-
-  const cube = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 1.5, 1.5),
-    materials.glass
-  );
-  cube.castShadow = true;
-  cubePivot.add(cube);
-
-  const edgeSize = 0.014;
-  const half = 0.75;
-  for (const axis of ["x", "y", "z"]) {
-    for (const a of [-1, 1]) {
-      for (const b of [-1, 1]) {
-        const geometry =
-          axis === "x"
-            ? new THREE.BoxGeometry(1.5 + edgeSize, edgeSize, edgeSize)
-            : axis === "y"
-              ? new THREE.BoxGeometry(edgeSize, 1.5 + edgeSize, edgeSize)
-              : new THREE.BoxGeometry(edgeSize, edgeSize, 1.5 + edgeSize);
-        const bar = new THREE.Mesh(geometry, materials.trim);
-        if (axis === "x") bar.position.set(0, a * half, b * half);
-        if (axis === "y") bar.position.set(a * half, 0, b * half);
-        if (axis === "z") bar.position.set(a * half, b * half, 0);
-        cubePivot.add(bar);
-      }
-    }
-  }
-
-  const textTexture = makePanel({
-    text: "النص",
-    sub: "ابنُ زمانِه",
-    tone: "paper",
-    font: "serif",
-    widthM: 0.95,
-    heightM: 1.12,
-    padding: 0.09,
-    borderPx: 4
-  });
-  for (const direction of [0, Math.PI]) {
-    const textPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.95, 1.12),
-      makePanelMaterial(textTexture)
-    );
-    textPlane.rotation.y = direction;
-    textPlane.position.set(
-      0,
-      0.02,
-      direction === 0 ? 0.006 : -0.006
-    );
-    cubePivot.add(textPlane);
-  }
-
-  const innerLight = new THREE.PointLight(0xffdcb0, 2.4, 3, 2);
-  innerLight.position.set(0, 0.06, 0);
-  cubePivot.add(innerLight);
-
-  /* حلقة النحاس: r=1.7 حول المكعب عند (3.2, 1.3, 25.2)، ميل 12° */
-  const ringTilt = new THREE.Group();
-  ringTilt.position.set(3.2, 1.3, 25.2);
-  ringTilt.rotation.x = Math.PI / 2 + THREE.MathUtils.degToRad(12);
-  group.add(ringTilt);
-
-  const ringSpin = new THREE.Group();
-  ringTilt.add(ringSpin);
-
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.7, 0.03, 10, 160),
-    materials.brass
-  );
-  ring.castShadow = true;
-  ringSpin.add(ring);
-
-  for (let i = 0; i < 3; i += 1) {
-    const angle = (i / 3) * Math.PI * 2;
-    const bead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 16, 12),
-      materials.brass
-    );
-    bead.position.set(Math.cos(angle) * 1.7, Math.sin(angle) * 1.7, 0);
-    ringSpin.add(bead);
-  }
-
-  animated.push((dt) => {
-    cubePivot.rotation.y += dt * 0.16;
-    ringSpin.rotation.y -= dt * 0.24;
-  });
-
   /* شعار المدخل: نسيج واحد 7.4×3.6 عند (0,4.1,29.6) */
   const title = String(content?.title || "النقد الحديث").split("|")[0].trim();
   const logoTexture = makeAtriumTitleTexture(title);
@@ -331,42 +221,60 @@ export function buildAtrium(scene, materials, content) {
   logo.rotation.y = Math.PI;
   hero.add(logo);
 
-  /* مقعد دائري عند (0, 0.225, 22.0) قطر 1.2 */
+  // M13: على الجوال (نسبة عمودية) صغّر العنوان ليدخل الإطار كاملًا دون قصّ
+  const viewAspect = window.innerWidth / window.innerHeight;
+  if (viewAspect < 1) {
+    const hFov = 2 * Math.atan(Math.tan(Math.PI / 6) * viewAspect);
+    const camDist = 8.0;
+    const visibleHalf = camDist * Math.tan(hFov / 2);
+    const scale = Math.min(1, (visibleHalf * 0.9) / 3.7);
+    logo.scale.set(scale, scale, 1);
+  }
+  interactables.push({
+    object: logo.userData.panel,
+    data: {
+      title: "المنهج التاريخي",
+      body:
+        content?.hero?.line ||
+        "ثلاثة عوامل تتقاطع في كل نص: العرق، والبيئة، والزمان."
+    }
+  });
+
+  /* مقعد واسع: 3.0×0.45×0.8 عند (0, 0.22, 25.2) */
   const bench = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.6, 0.6, 0.45, 72),
+    new THREE.BoxGeometry(3.0, 0.45, 0.8),
     new THREE.MeshStandardMaterial({
       color: "#2A221A",
       roughness: 0.6,
       metalness: 0.02
     })
   );
-  bench.position.set(0, 0.225, 22.0);
+  bench.position.set(0, 0.225, 25.2);
   bench.castShadow = true;
   bench.receiveShadow = true;
   group.add(bench);
 
-  const benchRim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.6, 0.03, 8, 80),
-    new THREE.MeshStandardMaterial({
-      color: "#EFE7D9",
-      roughness: 0.5,
-      metalness: 0.03
-    })
-  );
-  benchRim.rotation.x = Math.PI / 2;
-  benchRim.position.set(0, 0.45, 22.0);
-  group.add(benchRim);
-  addContactShadow(group, materials, 0, 22.0, 1.6, 1.6, 0.2);
-
-  interactables.push({
-    object: cube,
-    data: {
-      title: "النص",
-      body:
-        content?.hero?.line ||
-        "النصُّ ابنُ بيئتِه وعرقِه ولحظتِه التاريخية."
-    }
+  // حافة كريمية 0.03 حول محيط المقعد العلوي
+  const creamMat = new THREE.MeshStandardMaterial({
+    color: "#EFE7D9",
+    roughness: 0.5,
+    metalness: 0.03
   });
+  const benchEdgeSpecs = [
+    { w: 3.06, h: 0.03, d: 0.03, x: 0, y: 0.45, z: 0.4 },
+    { w: 3.06, h: 0.03, d: 0.03, x: 0, y: 0.45, z: -0.4 },
+    { w: 0.03, h: 0.03, d: 0.86, x: 1.5, y: 0.45, z: 0 },
+    { w: 0.03, h: 0.03, d: 0.86, x: -1.5, y: 0.45, z: 0 }
+  ];
+  for (const spec of benchEdgeSpecs) {
+    const edge = new THREE.Mesh(
+      new THREE.BoxGeometry(spec.w, spec.h, spec.d),
+      creamMat
+    );
+    edge.position.set(spec.x, spec.y, spec.z);
+    group.add(edge);
+  }
+  addContactShadow(group, materials, 0, 25.2, 3.4, 1.4, 0.2);
 
   return {
     group,
