@@ -9,133 +9,75 @@ import { makePanel, makePanelMaterial, TYPOGRAPHY_FONTS } from "./typography.js"
 
 const { sans: FONT_SANS, serif: FONT_SERIF } = TYPOGRAPHY_FONTS;
 
-/* ظلّ الملصق المشترك لكل اللوحات */
-const stickerShadowMaterial = new THREE.MeshBasicMaterial({
-  color: PALETTE.carbon,
-  transparent: true,
-  opacity: 0.12,
-  depthWrite: false,
-  toneMapped: false
-});
-
-function framedPanel(texture, widthM, heightM, materials, options = {}) {
-  const {
-    frame = 0.02,
-    reveal = 0.12,
-    shadow = true
-  } = options;
-
+/* لوحة مسطّحة (PlaneGeometry FrontSide) — بلا أي إطار هندسي (M7) */
+function flatPanel(texture, widthM, heightM, materials, options = {}) {
   const group = new THREE.Group();
-  const outerW = widthM + (frame + reveal) * 2;
-  const outerH = heightM + (frame + reveal) * 2;
-
-  if (shadow) {
-    const shadowMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(outerW + 0.08, outerH + 0.08),
-      stickerShadowMaterial
-    );
-    shadowMesh.position.set(-0.035, -0.035, 0.002);
-    group.add(shadowMesh);
-  }
-
-  const revealMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(outerW, outerH, reveal),
-    materials.wallPlain
-  );
-  revealMesh.position.z = reveal / 2;
-  group.add(revealMesh);
-
-  const borderMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(widthM + frame * 2, heightM + frame * 2, 0.022),
-    materials.trim
-  );
-  borderMesh.position.z = reveal + 0.011;
-  group.add(borderMesh);
-
   const plane = new THREE.Mesh(
     new THREE.PlaneGeometry(widthM, heightM),
     makePanelMaterial(texture)
   );
-  plane.position.z = reveal + 0.023;
   group.add(plane);
   group.userData.panel = plane;
   return group;
 }
 
-/* لوحة صغيرة بسيطة: خلفية سوداء + نسيج بحدوده */
-function simplePanel(texture, widthM, heightM, materials) {
-  const group = new THREE.Group();
-  const backing = new THREE.Mesh(
-    new THREE.BoxGeometry(widthM + 0.035, heightM + 0.035, 0.018),
-    materials.trim
-  );
-  backing.position.z = -0.009;
-  group.add(backing);
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(widthM, heightM),
-    makePanelMaterial(texture)
-  );
-  plane.position.z = 0.001;
-  group.add(plane);
-  group.userData.panel = plane;
-  return group;
-}
-
-/* لوحة مسطّحة (PlaneGeometry FrontSide) بإطار أسود رفيع خلفي اختياري */
-function flatPanel(texture, widthM, heightM, materials, { border = 0 } = {}) {
-  const group = new THREE.Group();
-  if (border > 0) {
-    const borderMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(widthM + border * 2, heightM + border * 2),
-      materials.trim
-    );
-    borderMesh.position.z = -0.006;
-    group.add(borderMesh);
-  }
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(widthM, heightM),
-    makePanelMaterial(texture)
-  );
-  plane.position.z = 0.004;
-  group.add(plane);
-  group.userData.panel = plane;
-  return group;
-}
-
-/* غلاف كتاب «الأيام» (LAYOUT §4): ورقية + شريط mint علوي 0.10 + عنوان 170px + اسم 60px + سطر 34px */
-function makeBookCoverTexture() {
-  const widthM = 2.1;
-  const heightM = 2.85;
-  const W = 1024;
+/* ملصق التطبيق (M7): غلاف «الأيام» + شريط السنوات السبع داخل نسيج واحد 3.0×3.8 */
+function makeApplicationPosterTexture(details) {
+  const widthM = 3.0;
+  const heightM = 3.8;
+  const W = 1200;
   const H = Math.round((W * heightM) / widthM);
-  const scale = W / widthM;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#F7F2E8";
   ctx.fillRect(0, 0, W, H);
 
-  const barH = 0.10 * scale;
-  ctx.fillStyle = PALETTE.mint;
-  ctx.fillRect(0, 0, W, barH);
-
+  const border = Math.max(6, Math.round(W * 0.012));
+  const pad = Math.round(W * 0.025);
   ctx.direction = "rtl";
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
-  ctx.font = `900 170px ${FONT_SERIF}`;
-  ctx.fillStyle = "#000000";
-  const titleY = barH + (H - barH) * 0.42;
-  ctx.fillText("الأيام", W / 2, titleY);
+  // غلاف الكتاب في الأعلى
+  const coverTitleY = H * 0.30;
+  ctx.fillStyle = "#14110D";
+  let size = 240;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    ctx.font = `900 ${size}px ${FONT_SERIF}`;
+    if (ctx.measureText("الأيام").width <= W - pad * 2) break;
+    size = Math.max(90, size * 0.94);
+  }
+  ctx.font = `900 ${size}px ${FONT_SERIF}`;
+  ctx.fillText("الأيام", W / 2, coverTitleY);
 
-  ctx.font = `500 60px ${FONT_SANS}`;
-  ctx.fillText("طه حسين", W / 2, titleY + 60 * 1.5);
+  ctx.font = `500 66px ${FONT_SANS}`;
+  ctx.fillText("طه حسين", W / 2, coverTitleY + 66 * 1.55);
 
-  ctx.font = `400 34px ${FONT_SANS}`;
+  // فاصل طيني بين الغلاف والسنوات
+  const ruleY = H * 0.44;
+  ctx.fillStyle = PALETTE.accent;
+  ctx.fillRect(pad, ruleY, W - pad * 2, Math.max(4, Math.round(H * 0.006)));
+
+  // شريط السنوات السبع (44px) مع عناوين صغيرة
+  const timeline = parseApplicationTimeline(details);
+  const years = timeline.map((t) => t.year).join(" · ");
+  const titles = timeline.map((t) => shortLine(t.title, 10)).join(" · ");
+
+  ctx.fillStyle = "#14110D";
+  ctx.font = `700 44px ${FONT_SANS}`;
+  ctx.fillText(years, W / 2, H * 0.56);
+
   ctx.fillStyle = "rgba(0,0,0,0.72)";
-  ctx.fillText("سيرةٌ تقرأ عصرها", W / 2, titleY + 60 * 1.5 + 34 * 1.7);
+  ctx.font = `400 26px ${FONT_SANS}`;
+  ctx.fillText(titles, W / 2, H * 0.56 + 26 * 1.6);
+
+  // حدّ حبري داخل النسيج
+  ctx.strokeStyle = "#14110D";
+  ctx.lineWidth = border;
+  ctx.strokeRect(border / 2, border / 2, W - border, H - border);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -145,22 +87,56 @@ function makeBookCoverTexture() {
   return texture;
 }
 
-/* لوحة متحفية صغيرة (wall label): 0.42×0.24، ورقية، حدّ أسود، سطران */
-function makeWallLabel(title, line, materials) {
-  const texture = makePanel({
-    text: title,
-    sub: line,
-    tone: "paper",
-    font: "sans",
-    widthM: 0.42,
-    heightM: 0.24,
-    padding: 0.02,
-    pixelWidth: 512,
-    titlePx: 26,
-    subPx: 20,
-    borderPx: 2
-  });
-  return flatPanel(texture, 0.42, 0.24, materials, { border: 0.015 });
+/* لوحة عنوان البهو: العنوان + «المنهج التاريخي» + سطر التلميح داخل نسيج واحد (M7) */
+function makeAtriumTitleTexture(title) {
+  const widthM = 7.4;
+  const heightM = 3.6;
+  const W = 2048;
+  const H = Math.round((W * heightM) / widthM);
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#F7F2E8";
+  ctx.fillRect(0, 0, W, H);
+
+  const border = Math.max(6, Math.round(W * 0.012));
+  const pad = W * 0.025;
+  ctx.direction = "rtl";
+  ctx.textBaseline = "alphabetic";
+
+  // العنوان (fitText)
+  ctx.textAlign = "center";
+  const maxWidth = W - pad * 2;
+  let size = 280;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    ctx.font = `900 ${size}px ${FONT_SERIF}`;
+    if (ctx.measureText(title).width <= maxWidth) break;
+    size = Math.max(90, size * 0.94);
+  }
+  ctx.font = `900 ${size}px ${FONT_SERIF}`;
+  ctx.fillStyle = "#14110D";
+  ctx.fillText(title, W / 2, H * 0.44);
+
+  ctx.font = `500 72px ${FONT_SANS}`;
+  ctx.fillText("المنهج التاريخي", W / 2, H * 0.44 + 72 * 1.7);
+
+  ctx.font = `400 44px ${FONT_SANS}`;
+  ctx.fillStyle = "rgba(20,17,13,0.6)";
+  ctx.fillText("سحب للدوران · ← → للتنقل", W / 2, H * 0.44 + 72 * 1.7 + 44 * 1.9);
+
+  // الحدّ الحبري داخل النسيج
+  ctx.strokeStyle = "#14110D";
+  ctx.lineWidth = border;
+  ctx.strokeRect(border / 2, border / 2, W - border, H - border);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function addContactShadow(group, materials, x, z, width, depth, opacity = 0.2) {
@@ -212,26 +188,6 @@ function roundedBoxGeometry(width, depth, height, radius) {
   return geometry;
 }
 
-function instancedBoxes(group, material, specs, colors = null) {
-  if (!specs.length) return null;
-  const geometry = new THREE.BoxGeometry(1, 1, 1);
-  const mesh = new THREE.InstancedMesh(geometry, material, specs.length);
-  const dummy = new THREE.Object3D();
-  specs.forEach((spec, index) => {
-    dummy.position.set(spec.x, spec.y, spec.z);
-    dummy.rotation.set(0, spec.ry || 0, 0);
-    dummy.scale.set(spec.w, spec.h, spec.d);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(index, dummy.matrix);
-    if (colors) mesh.setColorAt(index, colors[index]);
-  });
-  mesh.instanceMatrix.needsUpdate = true;
-  if (colors && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-  return mesh;
-}
-
 function hangingWire(materials, x, yTop, yBottom, z) {
   const height = Math.max(0.1, yTop - yBottom);
   const wire = new THREE.Mesh(
@@ -257,12 +213,12 @@ export function buildAtrium(scene, materials, content) {
   hero.name = "hall-atrium-hero";
   group.add(hero);
 
-  /* المنصة المركزية: أسطوانة r=2.6 h=0.55 عند (0,0.275,24.6) */
+  /* المنصة: أسطوانة r=2.6 h=0.55 يمين البهو عند (4.2,0.275,24.4) */
   const plinth = new THREE.Mesh(
     new THREE.CylinderGeometry(2.6, 2.6, 0.55, 72),
     materials.wallPlain
   );
-  plinth.position.set(0, 0.275, 24.6);
+  plinth.position.set(3.2, 0.275, 25.2);
   plinth.castShadow = true;
   plinth.receiveShadow = true;
   group.add(plinth);
@@ -272,12 +228,12 @@ export function buildAtrium(scene, materials, content) {
     materials.trim
   );
   plinthRing.rotation.x = Math.PI / 2;
-  plinthRing.position.set(0, 0.55, 24.6);
+  plinthRing.position.set(3.2, 0.55, 25.2);
   group.add(plinthRing);
 
-  /* المكعب الزجاجي 1.5 م فوق المنصة عند y=1.32 */
+  /* المكعب الزجاجي 1.5 م فوق المنصة عند (3.2, 1.3, 25.2) */
   const cubePivot = new THREE.Group();
-  cubePivot.position.set(0, 1.32, 24.6);
+  cubePivot.position.set(3.2, 1.3, 25.2);
   cubePivot.rotation.y = 0.52;
   group.add(cubePivot);
 
@@ -332,21 +288,21 @@ export function buildAtrium(scene, materials, content) {
     cubePivot.add(textPlane);
   }
 
-  const innerLight = new THREE.PointLight(0xffffff, 2.4, 3, 2);
+  const innerLight = new THREE.PointLight(0xffdcb0, 2.4, 3, 2);
   innerLight.position.set(0, 0.06, 0);
   cubePivot.add(innerLight);
 
-  /* حلقة النحاس: r=2.6 عند y=1.35، ميل 14°، دوران عكسي */
+  /* حلقة النحاس: r=1.7 حول المكعب عند (3.2, 1.3, 25.2)، ميل 12° */
   const ringTilt = new THREE.Group();
-  ringTilt.position.set(0, 1.35, 24.6);
-  ringTilt.rotation.x = Math.PI / 2 + THREE.MathUtils.degToRad(14);
+  ringTilt.position.set(3.2, 1.3, 25.2);
+  ringTilt.rotation.x = Math.PI / 2 + THREE.MathUtils.degToRad(12);
   group.add(ringTilt);
 
   const ringSpin = new THREE.Group();
   ringTilt.add(ringSpin);
 
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(2.6, 0.03, 10, 160),
+    new THREE.TorusGeometry(1.7, 0.03, 10, 160),
     materials.brass
   );
   ring.castShadow = true;
@@ -358,7 +314,7 @@ export function buildAtrium(scene, materials, content) {
       new THREE.SphereGeometry(0.055, 16, 12),
       materials.brass
     );
-    bead.position.set(Math.cos(angle) * 2.6, Math.sin(angle) * 2.6, 0);
+    bead.position.set(Math.cos(angle) * 1.7, Math.sin(angle) * 1.7, 0);
     ringSpin.add(bead);
   }
 
@@ -367,113 +323,40 @@ export function buildAtrium(scene, materials, content) {
     ringSpin.rotation.y -= dt * 0.24;
   });
 
-  /* القصاصات الثلاث: 1.5×1.95، صف عند z=27.0، ميل ±3° */
-  const factors = content?.hero?.factors || [];
-  const colors = [PALETTE.blue, PALETTE.mint, PALETTE.sun];
-  const scrapPlacements = [
-    { x: -3.3, z: 27.0, y: 2.75, roll: -3 },
-    { x: 0, z: 27.0, y: 2.75, roll: 3 },
-    { x: 3.3, z: 27.0, y: 2.75, roll: -3 }
-  ];
-
-  factors.slice(0, 3).forEach((factor, index) => {
-    const placement = scrapPlacements[index];
-    const texture = makePanel({
-      num: factor.num,
-      text: factor.label,
-      sub: factor.sub,
-      color: colors[index],
-      tone: "accent",
-      font: "serif",
-      widthM: 1.5,
-      heightM: 1.95,
-      padding: 0.1,
-      pixelWidth: 1024,
-      titlePx: 96,
-      numPx: 96,
-      subPx: 34,
-      borderPx: 3
-    });
-
-    const holder = new THREE.Group();
-    holder.position.set(placement.x, placement.y, placement.z);
-    holder.rotation.y = Math.PI;
-    hero.add(holder);
-
-    const tilt = new THREE.Group();
-    tilt.rotation.z = THREE.MathUtils.degToRad(placement.roll);
-    holder.add(tilt);
-
-    const panel = framedPanel(texture, 1.5, 1.95, materials, {
-      frame: 0.02,
-      reveal: 0.1
-    });
-    tilt.add(panel);
-
-    const wireX = placement.x;
-    group.add(hangingWire(materials, wireX, 11, placement.y + 0.98, placement.z - 0.42));
-    group.add(hangingWire(materials, wireX, 11, placement.y + 0.98, placement.z + 0.42));
-
-    const concept = content?.concepts?.[index];
-    interactables.push({
-      object: panel.userData.panel,
-      data: {
-        title: `${factor.label} — ${factor.sub}`,
-        body:
-          concept?.definition ||
-          content?.hero?.line ||
-          "عامل من عوامل المنهج التاريخي عند هيبوليت تين."
-      }
-    });
-  });
-
-  /* شعار المدخل: 7.2×3.0 عند (0,4.2,29.75) */
+  /* شعار المدخل: نسيج واحد 7.4×3.6 عند (0,4.1,29.6) */
   const title = String(content?.title || "النقد الحديث").split("|")[0].trim();
-  const subtitle = (content?.hero?.big || ["المنهج", "التاريخي"]).join(" ");
-  const logoTexture = makePanel({
-    text: title,
-    sub: subtitle,
-    tone: "paper",
-    font: "serif",
-    widthM: 7.2,
-    heightM: 3.0,
-    padding: 0.16,
-    borderPx: 4
-  });
-  const logo = framedPanel(logoTexture, 7.2, 3.0, materials, {
-    frame: 0.02,
-    reveal: 0.12
-  });
-  logo.position.set(0, 4.2, 29.75);
+  const logoTexture = makeAtriumTitleTexture(title);
+  const logo = flatPanel(logoTexture, 7.4, 3.6, materials);
+  logo.position.set(0, 4.1, 29.6);
   logo.rotation.y = Math.PI;
   hero.add(logo);
 
-  const atriumLabel = makeWallLabel("النقد الحديث", "المنهج التاريخي", materials);
-  atriumLabel.position.set(-3.9, 1.7, 29.75);
-  group.add(atriumLabel);
-
-  /* الحلقة الأرضية: r=3.6 و r=3.72، سماكة 3 سم */
-  const lineMaterial = (color) =>
-    new THREE.MeshBasicMaterial({
-      color,
-      toneMapped: false,
-      side: THREE.DoubleSide
-    });
-  const blackLine = new THREE.Mesh(
-    new THREE.RingGeometry(3.6, 3.63, 96),
-    lineMaterial(PALETTE.carbon)
+  /* مقعد دائري عند (0, 0.225, 22.0) قطر 1.2 */
+  const bench = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.6, 0.6, 0.45, 72),
+    new THREE.MeshStandardMaterial({
+      color: "#2A221A",
+      roughness: 0.6,
+      metalness: 0.02
+    })
   );
-  blackLine.rotation.x = -Math.PI / 2;
-  blackLine.position.set(0, 0.007, 24.6);
-  group.add(blackLine);
+  bench.position.set(0, 0.225, 22.0);
+  bench.castShadow = true;
+  bench.receiveShadow = true;
+  group.add(bench);
 
-  const blueLine = new THREE.Mesh(
-    new THREE.RingGeometry(3.72, 3.75, 96),
-    lineMaterial(PALETTE.blue)
+  const benchRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.6, 0.03, 8, 80),
+    new THREE.MeshStandardMaterial({
+      color: "#EFE7D9",
+      roughness: 0.5,
+      metalness: 0.03
+    })
   );
-  blueLine.rotation.x = -Math.PI / 2;
-  blueLine.position.set(0, 0.008, 24.6);
-  group.add(blueLine);
+  benchRim.rotation.x = Math.PI / 2;
+  benchRim.position.set(0, 0.45, 22.0);
+  group.add(benchRim);
+  addContactShadow(group, materials, 0, 22.0, 1.6, 1.6, 0.2);
 
   interactables.push({
     object: cube,
@@ -554,7 +437,7 @@ export function buildMethod(scene, materials, content) {
   const interactables = [];
   const station = (content?.stations || []).find((item) => item.id === "method");
   const factors = content?.hero?.factors || [];
-  const colors = [PALETTE.blue, PALETTE.mint, PALETTE.sun];
+  const colors = ["#EFE7D9", "#EFE7D9", "#EFE7D9"];
   const hero = new THREE.Group();
   hero.name = "hall-method-hero";
   group.add(hero);
@@ -568,7 +451,6 @@ export function buildMethod(scene, materials, content) {
   const depth = 1.1;
   const width = 1.35;
   const frontZ = 10.4 + depth / 2; // 10.95
-  const frontFrames = [];
 
   positions.forEach(([x, z], index) => {
     const color = colors[index];
@@ -583,33 +465,39 @@ export function buildMethod(scene, materials, content) {
     body.receiveShadow = true;
     hero.add(body);
 
-    // إطار أسود رفيع 3 سم حول الحافة الأمامية
-    frontFrames.push(
-      { x, y: height - 0.015, z: frontZ, w: width, h: 0.03, d: 0.032 },
-      { x, y: 0.015, z: frontZ, w: width, h: 0.03, d: 0.032 },
-      { x: x - (width / 2 - 0.015), y: height / 2, z: frontZ, w: 0.03, h: height, d: 0.032 },
-      { x: x + (width / 2 - 0.015), y: height / 2, z: frontZ, w: 0.03, h: height, d: 0.032 }
+    // M11: شريط علوي طيني 0.12
+    const topStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(width, 0.12, depth),
+      new THREE.MeshStandardMaterial({
+        color: PALETTE.accent,
+        roughness: 0.55,
+        metalness: 0.05
+      })
     );
+    topStrip.position.set(x, height - 0.06, z);
+    topStrip.castShadow = true;
+    hero.add(topStrip);
 
     const factor = factors[index] || { num: "", label: "", sub: "" };
     const texture = makePanel({
       num: factor.num,
       text: factor.label,
       sub: factor.sub,
-      color,
+      color: PALETTE.accent,
       tone: "paper",
       font: "serif",
-      widthM: 1.2,
-      heightM: 2.2,
-      padding: 0.1,
+      widthM: 1.18,
+      heightM: 2.0,
+      padding: 0.09,
       pixelWidth: 1024,
-      numPx: 96,
-      titlePx: 140,
-      subPx: 48,
-      borderPx: 4
+      numPx: 88,
+      titlePx: 128,
+      subPx: 44,
+      borderPx: 2
     });
-    const panel = flatPanel(texture, 1.2, 2.2, materials);
-    panel.position.set(x, 1.72, 10.98);
+    // لوحة ملتصقة بالوجه الأمامي للمسلّة (M8: مركزها y=1.75)
+    const panel = flatPanel(texture, 1.18, 2.0, materials);
+    panel.position.set(x, 1.75, 10.951);
     hero.add(panel);
     interactables.push({
       object: panel.userData.panel,
@@ -622,101 +510,29 @@ export function buildMethod(scene, materials, content) {
     addContactShadow(group, materials, x, z, 1.8, 1.5, 0.2);
   });
 
-  instancedBoxes(group, materials.trim, frontFrames);
-
-  // لوحات متحفية صغيرة بجوار كل مسلّة
-  factors.slice(0, 3).forEach((factor, index) => {
-    const mx = positions[index][0];
-    const wl = makeWallLabel(factor.label, factor.sub, materials);
-    wl.position.set(mx, 0.6, 10.4 + depth / 2 + 0.22);
-    group.add(wl);
-  });
-
-  /* كرة نحاسية معلّقة خلف القاعة عند (0, 2.2, 6.4) */
-  const sphereGroup = new THREE.Group();
-  sphereGroup.position.set(0, 2.2, 6.4);
-  group.add(sphereGroup);
-
-  const sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.25, 32, 24),
-    materials.brass
-  );
-  sphereGroup.add(sphere);
-
-  const sphereRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.26, 0.012, 8, 48),
-    materials.trim
-  );
-  sphereRing.rotation.x = Math.PI / 2.3;
-  sphereGroup.add(sphereRing);
-
-  group.add(hangingWire(materials, 0, 8, 2.45, 6.4));
-  animated.push((dt) => {
-    sphereGroup.rotation.y += dt * 0.28;
-  });
-
-  /* جدار يمين: لوحة التعريف 2.6×1.7 عند x=+5.83 */
-  const firstParagraph = station?.details?.find((item) => item.type === "p");
-  const quote = station?.details?.find((item) => item.type === "quote");
-  const definitionTexture = makePanel({
-    kicker: "التعريف",
-    text: firstParagraph?.text || "",
-    sub: quote?.text || "",
-    color: PALETTE.blue,
-    tone: "paper",
-    font: "sans",
-    widthM: 2.6,
-    heightM: 1.7,
-    padding: 0.14,
-    borderPx: 4
-  });
-  const definition = flatPanel(definitionTexture, 2.6, 1.7, materials, {
-    border: 0.02
-  });
-  definition.position.set(5.83, 1.95, 11.6);
-  definition.rotation.y = -Math.PI / 2;
-  group.add(definition);
-  interactables.push({
-    object: definition.userData.panel,
-    data: {
-      title: "التعريف",
-      body: [firstParagraph?.text, quote?.text].filter(Boolean).join("\n")
-    }
-  });
-
-  /* جدار يسار: ثلاثة مبادئ — 1.9×0.62 عند x=-5.83 */
+  /* جدار يسار: لوحة «ثلاثة مبادئ» واحدة 2.0×1.5 (M10) */
   const principles = (station?.details || [])
     .filter((item) => item.type === "article")
     .slice(0, 3);
-  const principleY = [1.55, 2.25, 2.95];
-
-  principles.forEach((principle, index) => {
-    const texture = makePanel({
-      num: `0${index + 1}`,
-      text: principle.paragraphs?.[0] || "",
-      color: colors[index],
-      tone: "accent",
-      font: "sans",
-      widthM: 1.9,
-      heightM: 0.62,
-      padding: 0.06,
-      pixelWidth: 1024,
-      numPx: 40,
-      titlePx: 40,
-      borderPx: 3
-    });
-    const card = flatPanel(texture, 1.9, 0.62, materials);
-    card.position.set(-5.83, principleY[index], 8.6);
-    card.rotation.y = Math.PI / 2;
-    group.add(card);
-    interactables.push({
-      object: card.userData.panel,
-      data: {
-        title: `المبدأ 0${index + 1}`,
-        body: principle.paragraphs?.[0] || ""
-      }
-    });
+  const principleText = principles
+    .map((p, i) => `0${i + 1}. ${p.paragraphs?.[0] || ""}`)
+    .join("\n");
+  const principlesTexture = makePanel({
+    kicker: "ثلاثة مبادئ",
+    text: principleText,
+    color: PALETTE.accent,
+    tone: "paper",
+    font: "sans",
+    widthM: 2.0,
+    heightM: 1.5,
+    padding: 0.08,
+    pixelWidth: 1024,
+    titlePx: 32
   });
+  const principlesPanel = flatPanel(principlesTexture, 2.0, 1.5, materials);
+  principlesPanel.position.set(-5.82, 1.9, 9.2);
+  principlesPanel.rotation.y = Math.PI / 2;
+  group.add(principlesPanel);
 
   /* مقعدان: 2.2×0.42×0.55 عند (±3.0, 0.21, 15.3) */
   function buildBench(x) {
@@ -782,28 +598,30 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
   wall.receiveShadow = true;
   hero.add(wall);
 
-  // حدّ أسود على الحواف
-  const edgeBars = [
-    { x: 0, y: 4.6, w: 10.0, h: 0.05 },
-    { x: 0, y: 0.0, w: 10.0, h: 0.05 },
-    { x: -5.0, y: 2.3, w: 0.05, h: 4.6 },
-    { x: 5.0, y: 2.3, w: 0.05, h: 4.6 }
+  // M11: حافة كريمية رفيعة 0.02 حول محيط الجدار
+  const creamEdge = new THREE.MeshBasicMaterial({ color: "#EFE7D9", toneMapped: false });
+  const edgeSpecs = [
+    { w: 10.0, h: 0.02, x: 0, y: 4.6 },
+    { w: 10.0, h: 0.02, x: 0, y: 0.0 },
+    { w: 0.02, h: 4.6, x: -5.0, y: 2.3 },
+    { w: 0.02, h: 4.6, x: 5.0, y: 2.3 }
   ];
-  for (const bar of edgeBars) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(bar.w, bar.h, 0.03),
-      materials.trim
+  for (const spec of edgeSpecs) {
+    const edge = new THREE.Mesh(
+      new THREE.BoxGeometry(spec.w, spec.h, 0.02),
+      creamEdge
     );
-    mesh.position.set(bar.x, bar.y, -8.44);
-    hero.add(mesh);
+    edge.position.set(spec.x, spec.y, -8.45);
+    hero.add(edge);
   }
+  addContactShadow(group, materials, 0, -8.6, 10.4, 1.0, 0.24);
 
-  // شريط ember أفقي رفيع (0.04) عند y=3.95 بعرض 9.4
+  // شريط ember أفقي (0.04) عند y=3.85، من x=-4.0 إلى +4.0
   const emberStrip = new THREE.Mesh(
-    new THREE.BoxGeometry(9.4, 0.04, 0.03),
+    new THREE.BoxGeometry(8.0, 0.04, 0.03),
     new THREE.MeshBasicMaterial({ color: PALETTE.ember, toneMapped: false })
   );
-  emberStrip.position.set(0, 3.95, -8.44);
+  emberStrip.position.set(0, 3.85, -8.44);
   hero.add(emberStrip);
 
   /* الصور الثلاث على وجه الجدار الأمامي (z=-8.45): 2.2×2.7، إطار أسود 0.05 */
@@ -818,10 +636,7 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
     const texture = portraitTextures[pioneer.id];
     let portrait;
     if (texture) {
-      portrait = framedPanel(texture, 2.2, 2.7, materials, {
-        frame: 0.05,
-        reveal: 0.04
-      });
+      portrait = flatPanel(texture, 2.2, 2.7, materials);
     } else {
       const fallback = makePanel({
         text: pioneer.mono || pioneer.name,
@@ -830,13 +645,9 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
         font: "serif",
         widthM: 2.2,
         heightM: 2.7,
-        padding: 0.1,
-        borderPx: 4
+        padding: 0.1
       });
-      portrait = framedPanel(fallback, 2.2, 2.7, materials, {
-        frame: 0.05,
-        reveal: 0.04
-      });
+      portrait = flatPanel(fallback, 2.2, 2.7, materials);
     }
     portrait.position.set(x, portraitY, wallZ);
     hero.add(portrait);
@@ -848,24 +659,24 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
       }
     });
 
-    // لوحة الاسم: 1.9×0.5 تحت كل صورة عند y=0.72، خط 46px
+    // لوحة الاسم: 1.9×0.5 تحت كل صورة، اسم 56px وتواريخ 40px (LTR)
     const labelTexture = makePanel({
       text: pioneer.name,
-      sub: pioneer.dates,
+      sub: `\u200E${pioneer.dates}\u200E`,
       tone: "paper",
       font: "serif",
       widthM: 1.9,
       heightM: 0.5,
-      padding: 0.05,
+      padding: 0.04,
       pixelWidth: 1024,
-      titlePx: 46,
-      subPx: 34,
+      titlePx: 56,
+      subPx: 40,
       borderPx: 3
     });
     const label = flatPanel(labelTexture, 1.9, 0.5, materials, {
       border: 0.02
     });
-    label.position.set(x, 0.72, wallZ + 0.02);
+    label.position.set(x, 0.85, wallZ + 0.02);
     hero.add(label);
     interactables.push({
       object: label.userData.panel,
@@ -876,30 +687,39 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
     });
   });
 
-  /* مقعد مقعّر: قطر 2.6 ارتفاع 0.42 عند (0, 0.21, -4.6) */
+  /* مقعد مقعّر: قطر 1.2 عند (0, 0.225, -4.9)، داكن #2A221A + حافة كريمية #EFE7D9 */
   const benchPts = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(1.3, 0.0),
-    new THREE.Vector2(1.3, 0.42),
-    new THREE.Vector2(0.5, 0.38),
-    new THREE.Vector2(0.0, 0.36)
+    new THREE.Vector2(0.6, 0.0),
+    new THREE.Vector2(0.6, 0.45),
+    new THREE.Vector2(0.22, 0.41),
+    new THREE.Vector2(0.0, 0.39)
   ];
   const bench = new THREE.Mesh(
     new THREE.LatheGeometry(benchPts, 64),
-    materials.wallPlain
+    new THREE.MeshStandardMaterial({
+      color: "#2A221A",
+      roughness: 0.6,
+      metalness: 0.02
+    })
   );
-  bench.position.set(0, 0, -4.6);
+  bench.position.set(0, 0, -4.9);
   bench.castShadow = true;
   bench.receiveShadow = true;
   group.add(bench);
 
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(1.3, 0.02, 8, 80),
-    materials.trim
+  // حافة سفلية كريمية #EFE7D9 بسماكة 0.03
+  const bottomEdge = new THREE.Mesh(
+    new THREE.TorusGeometry(0.6, 0.03, 8, 80),
+    new THREE.MeshStandardMaterial({
+      color: "#EFE7D9",
+      roughness: 0.5,
+      metalness: 0.03
+    })
   );
-  rim.rotation.x = Math.PI / 2;
-  rim.position.set(0, 0.42, -4.6);
-  group.add(rim);
+  bottomEdge.rotation.x = Math.PI / 2;
+  bottomEdge.position.set(0, 0.025, -4.9);
+  group.add(bottomEdge);
 
   // وسادة علوية بلون ember فاتح (0.18 شفافية)
   const emberLight = new THREE.Color(PALETTE.ember).lerp(
@@ -907,7 +727,7 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
     0.62
   );
   const cushion = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.05, 1.05, 0.05, 64),
+    new THREE.CylinderGeometry(0.48, 0.48, 0.05, 64),
     new THREE.MeshStandardMaterial({
       color: emberLight,
       transparent: true,
@@ -916,14 +736,10 @@ export function buildPioneers(scene, materials, content, portraitTextures = {}) 
       metalness: 0
     })
   );
-  cushion.position.set(0, 0.375, -4.6);
+  cushion.position.set(0, 0.4, -4.9);
   group.add(cushion);
 
-  addContactShadow(group, materials, 0, -4.6, 3.2, 3.2, 0.2);
-
-  const pioneerLabel = makeWallLabel("الرواد", "تين · ضيف · طه حسين", materials);
-  pioneerLabel.position.set(-3.9, 1.1, -8.4);
-  group.add(pioneerLabel);
+  addContactShadow(group, materials, 0, -4.9, 1.6, 1.6, 0.2);
 
   return {
     group,
@@ -958,20 +774,20 @@ export function buildConcepts(scene, materials, content) {
   const interactables = [];
   const flips = [];
   const concepts = content?.concepts || [];
-  const accents = [PALETTE.lavender, PALETTE.sun, PALETTE.mint, PALETTE.blue];
   const cardW = 1.7;
   const cardH = 1.45;
   const wallZ = -25.65;
   const hero = new THREE.Group();
   hero.name = "hall-concepts-hero";
   group.add(hero);
+  const cardX = [3.05, 1.02, -1.02, -3.05];
 
   for (let i = 0; i < 8; i += 1) {
     const col = i % 4;
     const row = Math.floor(i / 4);
-    // 01–04 (صف علوي) و05–08 (صف سفلي) من اليمين إلى اليسار — فجوة 0.45/0.38
-    const x = 3.225 - col * 2.15;
-    const y = row === 0 ? 3.35 : 1.62;
+    // 01–04 (صف علوي) و05–08 (صف سفلي) من اليمين إلى اليسار
+    const x = cardX[col];
+    const y = row === 0 ? 3.25 : 1.45;
     const concept = concepts[i] || { num: "", title: "", sub: "", definition: "" };
 
     const pivot = new THREE.Group();
@@ -982,16 +798,17 @@ export function buildConcepts(scene, materials, content) {
       num: concept.num,
       text: concept.title,
       sub: concept.sub,
-      color: accents[i % accents.length],
-      tone: "accent",
+      color: PALETTE.accent,
+      bg: i % 2 === 0 ? PALETTE.paper : "#EFE7D9",
+      tone: "paper",
       font: "serif",
       widthM: cardW,
       heightM: cardH,
       padding: 0.08,
       pixelWidth: 1024,
-      titlePx: 64,
-      numPx: 64,
-      subPx: 36,
+      titlePx: 120,
+      numPx: 96,
+      subPx: 44,
       borderPx: 15
     });
     const backTexture = makePanel({
@@ -1027,7 +844,7 @@ export function buildConcepts(scene, materials, content) {
     flips.push({ pivot, tween: null });
   }
 
-  /* لوحة البيان: 4.6×1.1 عند y=4.55 فوق البطاقات */
+  /* لوحة البيان: 4.6×1.0 عند y=4.85 فوق البطاقات */
   const statementTexture = makePanel({
     kicker: "المفاهيم",
     text: "ثمانية مصطلحات تفتح النص على سياقه",
@@ -1036,21 +853,15 @@ export function buildConcepts(scene, materials, content) {
     tone: "paper",
     font: "serif",
     widthM: 4.6,
-    heightM: 1.1,
-    padding: 0.1,
+    heightM: 1.0,
+    padding: 0.09,
     pixelWidth: 2048,
-    titlePx: 72,
-    subPx: 30,
-    borderPx: 5
+    titlePx: 68,
+    subPx: 28
   });
-  const statement = flatPanel(statementTexture, 4.6, 1.1, materials, {
-    border: 0.02
-  });
-  statement.position.set(0, 4.55, wallZ);
+  const statement = flatPanel(statementTexture, 4.6, 1.0, materials);
+  statement.position.set(0, 4.85, wallZ);
   hero.add(statement);
-  const conceptsLabel = makeWallLabel("المفاهيم", "ثمانية مصطلحات", materials);
-  conceptsLabel.position.set(-4.4, 2.4, wallZ + 0.03);
-  group.add(conceptsLabel);
   interactables.push({
     object: statement.userData.panel,
     data: {
@@ -1064,69 +875,54 @@ export function buildConcepts(scene, materials, content) {
     new THREE.BoxGeometry(4.6, 0.1, 0.03),
     new THREE.MeshBasicMaterial({ color: PALETTE.lavender, toneMapped: false })
   );
-  colorBar.position.set(0, 4.55 + 0.55 + 0.05, wallZ);
+  colorBar.position.set(0, 4.85 + 0.5 + 0.05, wallZ);
   hero.add(colorBar);
 
-  /* مقعد دائري: قطر 3.0 ارتفاع 0.42 عند (0, 0.21, -19.0) */
+  /* مقعد دائري: قطر 1.2 ارتفاع 0.45 عند (0, 0.225, -19.5) */
   const bench = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.5, 1.5, 0.42, 72),
-    materials.wallPlain
+    new THREE.CylinderGeometry(0.6, 0.6, 0.45, 72),
+    new THREE.MeshStandardMaterial({
+      color: "#2A221A",
+      roughness: 0.6,
+      metalness: 0.02
+    })
   );
-  bench.position.set(0, 0.21, -19.0);
+  bench.position.set(0, 0.225, -19.5);
   bench.castShadow = true;
   bench.receiveShadow = true;
   group.add(bench);
 
   const benchRim = new THREE.Mesh(
-    new THREE.TorusGeometry(1.5, 0.02, 8, 80),
-    materials.trim
+    new THREE.TorusGeometry(0.6, 0.03, 8, 80),
+    new THREE.MeshStandardMaterial({
+      color: "#EFE7D9",
+      roughness: 0.5,
+      metalness: 0.03
+    })
   );
   benchRim.rotation.x = Math.PI / 2;
-  benchRim.position.set(0, 0.42, -19.0);
+  benchRim.position.set(0, 0.45, -19.5);
   group.add(benchRim);
-  addContactShadow(group, materials, 0, -19.0, 3.6, 3.6, 0.2);
+  addContactShadow(group, materials, 0, -19.5, 1.6, 1.6, 0.2);
 
-  /* أرضية: حلقتان رفيعتان lavender + black نصف قطر 2.1/2.2 */
+  /* أرضية: حلقتان رفيعتان lavender + black نصف قطر 1.6/1.7 */
   const ringMaterial = (color) =>
     new THREE.MeshBasicMaterial({ color, toneMapped: false, side: THREE.DoubleSide });
   const lavenderRing = new THREE.Mesh(
-    new THREE.RingGeometry(2.1, 2.13, 96),
+    new THREE.RingGeometry(1.6, 1.63, 96),
     ringMaterial(PALETTE.lavender)
   );
   lavenderRing.rotation.x = -Math.PI / 2;
-  lavenderRing.position.set(0, 0.007, -19.0);
+  lavenderRing.position.set(0, 0.007, -19.5);
   group.add(lavenderRing);
 
   const blackRing = new THREE.Mesh(
-    new THREE.RingGeometry(2.2, 2.23, 96),
+    new THREE.RingGeometry(1.7, 1.73, 96),
     ringMaterial(PALETTE.carbon)
   );
   blackRing.rotation.x = -Math.PI / 2;
-  blackRing.position.set(0, 0.008, -19.0);
+  blackRing.position.set(0, 0.008, -19.5);
   group.add(blackRing);
-
-  /* الجداران الجانبيان: لوحة صغيرة 1.1×0.5 توجيه بصري */
-  const sidePanels = [
-    { x: -5.84, text: "05", ry: Math.PI / 2 },
-    { x: 5.84, text: "06", ry: -Math.PI / 2 }
-  ];
-  for (const sp of sidePanels) {
-    const tex = makePanel({
-      text: sp.text,
-      tone: "paper",
-      font: "serif",
-      widthM: 1.1,
-      heightM: 0.5,
-      padding: 0.05,
-      pixelWidth: 512,
-      titlePx: 80,
-      borderPx: 4
-    });
-    const panel = flatPanel(tex, 1.1, 0.5, materials, { border: 0.02 });
-    panel.position.set(sp.x, 2.2, -21);
-    panel.rotation.y = sp.ry;
-    group.add(panel);
-  }
 
   function flip(index) {
     const panel = flips[index];
@@ -1205,22 +1001,6 @@ function shortLine(text, max = 82) {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
-/* يستخرج ثلاثة أسطر «عدسة المنهج» (البيئة/الزمان/العرق) */
-function extractLensLines(details) {
-  const lines = [];
-  let on = false;
-  for (const item of details || []) {
-    if (!on && item.type === "p" && item.text === "عدسة المنهج") {
-      on = true;
-      continue;
-    }
-    if (!on) continue;
-    if (item.type === "p") lines.push(item.text);
-    if (lines.length === 3) break;
-  }
-  return lines;
-}
-
 export function buildApplication(scene, materials, content) {
   const group = new THREE.Group();
   group.name = "application-exhibits";
@@ -1235,88 +1015,19 @@ export function buildApplication(scene, materials, content) {
   hero.name = "hall-application-hero";
   group.add(hero);
 
-  /* غلاف «الأيام»: 2.1×2.85 عند (0, 2.55, -33.5) */
-  const bookTexture = makeBookCoverTexture();
-  const book = flatPanel(bookTexture, 2.1, 2.85, materials);
-  book.position.set(0, 2.55, -33.5);
-  hero.add(book);
-  const bookLabel = makeWallLabel("«الأيام»", "طه حسين", materials);
-  bookLabel.position.set(-1.5, 2.55, -33.45);
-  group.add(bookLabel);
+  /* ملصق واحد 3.0×3.8 عند (0, 2.5, -33.45): غلاف «الأيام» + السنوات السبع داخل النسيج */
+  const posterTexture = makeApplicationPosterTexture(station?.details);
+  const poster = flatPanel(posterTexture, 3.0, 3.8, materials);
+  poster.position.set(0, 2.5, -33.45);
+  hero.add(poster);
   interactables.push({
-    object: book.userData.panel,
+    object: poster.userData.panel,
     data: {
       title: "«الأيام»",
-      body:
-        "سيرة طه حسين الذاتية، تُقرأ هنا بوصفها وثيقةً عن تحوّل الوعي العربي في مطلع القرن العشرين."
+      body: parseApplicationTimeline(station?.details)
+        .map((t) => `${t.year} · ${t.title}`)
+        .join("\n")
     }
-  });
-
-  // لوحة «1889 — 1973» عند (+3.0, 3.35, -33.5)
-  const dateTexture = makePanel({
-    text: "1889 — 1973",
-    dir: "ltr",
-    align: "center",
-    tone: "paper",
-    font: "sans",
-    widthM: 1.4,
-    heightM: 0.45,
-    padding: 0.05,
-    pixelWidth: 512,
-    titlePx: 48,
-    borderPx: 3
-  });
-  const datePanel = flatPanel(dateTexture, 1.4, 0.45, materials, {
-    border: 0.02
-  });
-  datePanel.position.set(3.0, 3.35, -33.5);
-  hero.add(datePanel);
-
-  /* خط الزمن على جدار النهاية: سبع لوحات عند y=1.15، خط نحاسي y=1.5 */
-  const timeline = parseApplicationTimeline(station?.details);
-  const lineStart = new THREE.Vector3(-3.3, 1.5, -33.5);
-  const lineEnd = new THREE.Vector3(3.3, 1.5, -33.5);
-  const line = new THREE.Mesh(
-    new THREE.TubeGeometry(
-      new THREE.LineCurve3(lineStart, lineEnd),
-      1,
-      0.015,
-      6,
-      false
-    ),
-    materials.brass
-  );
-  hero.add(line);
-
-  timeline.forEach((item, index) => {
-    const tx = -3.3 + index * 1.1;
-    const labelTexture = makePanel({
-      text: item.year,
-      sub: item.title,
-      tone: "paper",
-      font: "sans",
-      widthM: 1.05,
-      heightM: 0.55,
-      padding: 0.04,
-      pixelWidth: 512,
-      titlePx: 40,
-      subPx: 30,
-      borderPx: 3
-    });
-    const label = flatPanel(labelTexture, 1.05, 0.55, materials, {
-      border: 0.02
-    });
-    label.position.set(tx, 1.15, -33.5);
-    hero.add(label);
-    interactables.push({
-      object: label.userData.panel,
-      data: {
-        title: `${item.year} · ${item.title}`,
-        body: [item.paragraph, item.effect, item.tags.join(" · ")]
-          .filter(Boolean)
-          .join("\n")
-      }
-    });
   });
 
   /* منصتان (لا ثلاث) على الجانبين عند x=±4.5، z=-30.8 */
@@ -1352,7 +1063,7 @@ export function buildApplication(scene, materials, content) {
 
     const topY = 1.05;
     if (spec.kind === "env") {
-      const colors = [PALETTE.mint, PALETTE.blue, PALETTE.sun];
+      const colors = [PALETTE.paper, "#EFE7D9", PALETTE.accent];
       for (let t = 0; t < 3; t += 1) {
         const layer = new THREE.Mesh(
           new THREE.BoxGeometry(0.75 - t * 0.12, 0.12, 0.5),
@@ -1368,7 +1079,7 @@ export function buildApplication(scene, materials, content) {
       const water = new THREE.Mesh(
         new THREE.BoxGeometry(0.77, 0.05, 0.12),
         new THREE.MeshStandardMaterial({
-          color: PALETTE.blue,
+          color: PALETTE.accent,
           roughness: 0.2,
           metalness: 0.1
         })
@@ -1408,7 +1119,7 @@ export function buildApplication(scene, materials, content) {
       group.add(letter);
     }
 
-    // لوحة تعريف 1.0×0.42 على وجه القاعدة
+    // لوحة تعريف على وجه القاعدة الأمامي، خط 42px
     const triadItem = triad[spec.triadIndex] || { label: "", text: "" };
     const labelTexture = makePanel({
       text: triadItem.label,
@@ -1419,7 +1130,7 @@ export function buildApplication(scene, materials, content) {
       heightM: 0.42,
       padding: 0.04,
       pixelWidth: 512,
-      titlePx: 40,
+      titlePx: 42,
       subPx: 26,
       borderPx: 3
     });
@@ -1436,37 +1147,13 @@ export function buildApplication(scene, materials, content) {
     addContactShadow(group, materials, spec.x, z, 1.7, 1.7, 0.2);
   });
 
-  /* لوحة يسار: «عدسة المنهج» 2.4×1.4 عند x=-5.84، z=-28.6 */
-  const lensLines = extractLensLines(station?.details);
-  const lensTexture = makePanel({
-    kicker: "عدسة المنهج",
-    text: "ما الذي نراه؟",
-    sub: lensLines.join("\n"),
-    color: PALETTE.mint,
-    tone: "paper",
-    font: "sans",
-    widthM: 2.4,
-    heightM: 1.4,
-    padding: 0.1,
-    pixelWidth: 1024,
-    titlePx: 44,
-    subPx: 28,
-    borderPx: 4
-  });
-  const lens = flatPanel(lensTexture, 2.4, 1.4, materials, {
-    border: 0.02
-  });
-  lens.position.set(-5.84, 2.0, -28.6);
-  lens.rotation.y = Math.PI / 2;
-  group.add(lens);
-
   return {
     group,
     interactables,
     update() {},
     dispose() {
       scene.remove(group);
-      bookTexture.dispose();
+      posterTexture.dispose();
       group.traverse((object) => {
         if (object.isMesh) object.geometry?.dispose?.();
       });
@@ -1475,45 +1162,7 @@ export function buildApplication(scene, materials, content) {
 }
 
 /* ------------------------------------------------------------
-   لوحات الإرشاد عند كل قوس
-   ------------------------------------------------------------ */
-export function buildWayfinding(scene, materials) {
-  const group = new THREE.Group();
-  group.name = "wayfinding";
-  scene.add(group);
-
-  for (let i = 0; i < HALLS.length - 1; i += 1) {
-    const boundary = HALLS[i].z[0];
-    const next = HALLS[i + 1];
-    const texture = makePanel({
-      text: `→ ${next.title}`,
-      color: PALETTE.blue,
-      tone: "paper",
-      font: "sans",
-      widthM: 0.9,
-      heightM: 0.28,
-      padding: 0.03,
-      pixelWidth: 512,
-      borderPx: 4
-    });
-    const label = simplePanel(texture, 0.9, 0.28, materials);
-    label.position.set(2.1, 2.3, boundary + 0.235);
-    group.add(label);
-  }
-
-  return {
-    group,
-    dispose() {
-      scene.remove(group);
-      group.traverse((object) => {
-        if (object.isMesh) object.geometry?.dispose?.();
-      });
-    }
-  };
-}
-
-/* ------------------------------------------------------------
-   لوحة البيت (قاعة النص): خلفية carbon + شريط violet + بيتان Serif
+   لوحة البيت (قاعة النص): خلفية حبر + شريط طيني + بيتان Serif
    ------------------------------------------------------------ */
 function makeVersePanelTexture(verse) {
   const widthM = 7.4;
@@ -1526,10 +1175,10 @@ function makeVersePanelTexture(verse) {
   canvas.height = H;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#000000";
+  ctx.fillStyle = "#14110D";
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = PALETTE.violet;
+  ctx.fillStyle = PALETTE.accent;
   ctx.fillRect(0, 0, W, 0.04 * scale);
 
   const pad = 0.1 * scale;
@@ -1537,7 +1186,7 @@ function makeVersePanelTexture(verse) {
   ctx.textBaseline = "alphabetic";
 
   ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fillStyle = "rgba(239,231,217,0.7)";
   ctx.font = `400 36px ${FONT_SANS}`;
   ctx.fillText(verse.kicker || "", W - pad, pad + 36);
 
@@ -1555,7 +1204,7 @@ function makeVersePanelTexture(verse) {
     size = Math.max(90, size * 0.94);
   }
   ctx.textAlign = "center";
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#EFE7D9";
   ctx.font = `900 ${size}px ${FONT_SERIF}`;
   const blockH = lines.length * size * 1.3;
   let baseline = topArea + (maxHeight - blockH) / 2 + size * 0.8;
@@ -1565,9 +1214,15 @@ function makeVersePanelTexture(verse) {
   }
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillStyle = "rgba(239,231,217,0.6)";
   ctx.font = `400 30px ${FONT_SANS}`;
   ctx.fillText("المنهج التاريخي", pad, H - pad - 10);
+
+  // الحدّ داخل النسيج (نص فاتح على خلفية داكنة)
+  const border = Math.max(6, Math.round(W * 0.012));
+  ctx.strokeStyle = "#EFE7D9";
+  ctx.lineWidth = border;
+  ctx.strokeRect(border / 2, border / 2, W - border, H - border);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -1594,12 +1249,6 @@ export function buildVerse(scene, materials, content) {
   const triad = verse.triad || [];
 
   const panelTexture = makeVersePanelTexture(verse);
-  const frame = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.4 + 0.12, 3.2 + 0.12),
-    materials.trim
-  );
-  frame.position.set(0, 3.15, -43.55 - 0.007);
-  hero.add(frame);
 
   const panel = new THREE.Mesh(
     new THREE.PlaneGeometry(7.4, 3.2),
@@ -1612,13 +1261,12 @@ export function buildVerse(scene, materials, content) {
     data: { title: "مطلع المعلقة", body: verse.note || "" }
   });
 
-  const colors = [PALETTE.blue, PALETTE.mint, PALETTE.sun];
-  const xs = [-3.0, 0, 3.0];
+  const xs = [-2.2, 0, 2.2];
   triad.slice(0, 3).forEach((item, index) => {
     const x = xs[index];
-    const z = -41.2;
+    const z = -41.4;
     const base = new THREE.Mesh(
-      new THREE.BoxGeometry(1.15, 0.85, 1.15),
+      new THREE.BoxGeometry(1.1, 0.85, 1.1),
       materials.wallPlain
     );
     base.position.set(x, 0.425, z);
@@ -1628,24 +1276,23 @@ export function buildVerse(scene, materials, content) {
 
     const texture = makePanel({
       text: item.label,
-      sub: shortLine(item.text, 56),
-      color: colors[index],
-      tone: "accent",
+      sub: shortLine(item.text, 52),
+      color: PALETTE.accent,
+      tone: "paper",
       font: "sans",
-      widthM: 1.5,
-      heightM: 1.0,
+      widthM: 1.35,
+      heightM: 0.95,
       padding: 0.06,
       pixelWidth: 1024,
-      titlePx: 52,
-      subPx: 30,
-      borderPx: 3
+      titlePx: 60,
+      subPx: 40
     });
     const tilt = new THREE.Group();
-    tilt.position.set(x, 1.35, z);
+    tilt.position.set(x, 1.32, z);
     tilt.rotation.x = THREE.MathUtils.degToRad(-18);
     hero.add(tilt);
     const plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 1.0),
+      new THREE.PlaneGeometry(1.35, 0.95),
       makePanelMaterial(texture)
     );
     tilt.add(plane);
@@ -1653,12 +1300,8 @@ export function buildVerse(scene, materials, content) {
       object: plane,
       data: { title: item.label, body: item.text }
     });
-    addContactShadow(group, materials, x, z, 1.7, 1.7, 0.2);
+    addContactShadow(group, materials, x, z, 1.6, 1.6, 0.2);
   });
-
-  const wl = makeWallLabel("المعلقة", "امرؤ القيس", materials);
-  wl.position.set(-3.95, 1.75, -43.45);
-  group.add(wl);
 
   return {
     group,
@@ -1673,7 +1316,7 @@ export function buildVerse(scene, materials, content) {
   };
 }
 
-/* تحميل ملصق الفيلم */
+/* تحميل ملصق الفيلم (M9: بدون عنوان متراكب — البوستر الأصلي فقط) */
 export async function loadFilmPoster(content) {
   const url = content?.film?.poster || "../images/film-poster.jpg";
   try {
@@ -1717,8 +1360,9 @@ export function buildFilm(scene, materials, content, posterTexture) {
     pixelWidth: 2048,
     titlePx: 120
   });
+  const initialMap = posterTexture || fallback;
   const screenMaterial = new THREE.MeshBasicMaterial({
-    map: posterTexture || fallback,
+    map: initialMap,
     toneMapped: false,
     color: 0xffffff
   });
@@ -1753,11 +1397,11 @@ export function buildFilm(scene, materials, content, posterTexture) {
     heightM: 0.4,
     padding: 0.04,
     pixelWidth: 1024,
-    titlePx: 26,
-    borderPx: 2
+    titlePx: 26
   });
   const captionPanel = flatPanel(captionTexture, 3.6, 0.4, materials);
-  captionPanel.position.set(0, 0.92, -53.25);
+  // أسفل الشاشة/الإطار بمسافة 0.3 م، بلا تقاطع (M8)
+  captionPanel.position.set(0, 0.42, -53.25);
   group.add(captionPanel);
 
   const seatGeometry = new THREE.BoxGeometry(0.55, 0.4, 0.5);
@@ -1795,6 +1439,7 @@ export function buildFilm(scene, materials, content, posterTexture) {
     interactables,
     screen,
     screenMaterial,
+    initialMap,
     update() {},
     dispose() {
       scene.remove(group);
@@ -1808,6 +1453,107 @@ export function buildFilm(scene, materials, content, posterTexture) {
 /* ------------------------------------------------------------
    قاعة المختبر والتقويم (z -60…-54)
    ------------------------------------------------------------ */
+function wrapText(ctx, text, maxWidth) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ");
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width <= maxWidth || !line) {
+      line = test;
+    } else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawEvalColumn(ctx, label, text, color, x, w, top, bottom) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, top, w, 46);
+  ctx.fillStyle = "#EFE7D9";
+  ctx.font = `700 34px ${FONT_SANS}`;
+  ctx.textAlign = "center";
+  ctx.fillText(label, x + w / 2, top + 33);
+
+  ctx.font = `400 26px ${FONT_SANS}`;
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#14110D";
+  const bodyLines = wrapText(ctx, text, w - 30);
+  let y = top + 46 + 30;
+  for (const line of bodyLines) {
+    if (y + 26 > bottom) break;
+    ctx.fillText(line, x + w - 15, y);
+    y += 34;
+  }
+}
+
+/* ملصق المختبر (M10): عنوان القاعة + عمودان (طيني/حبر) + سطر النتيجة داخل نسيج واحد 5.0×2.4 */
+function makeLabPosterTexture(evalData) {
+  const widthM = 5.0;
+  const heightM = 2.4;
+  const W = 1600;
+  const H = Math.round((W * heightM) / widthM);
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#F7F2E8";
+  ctx.fillRect(0, 0, W, H);
+
+  const border = Math.max(6, Math.round(W * 0.012));
+  const pad = Math.round(W * 0.03);
+  ctx.direction = "rtl";
+  ctx.textBaseline = "alphabetic";
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#14110D";
+  ctx.font = `900 74px ${FONT_SERIF}`;
+  ctx.fillText("المختبر والتقويم", W / 2, pad + 74);
+
+  const gap = Math.round(W * 0.04);
+  const colW = (W - pad * 2 - gap) / 2;
+  const colTop = pad + 74 + 40;
+  const colBottom = H - pad - 96;
+
+  const pro = evalData?.pro || {};
+  const con = evalData?.con || {};
+  drawEvalColumn(ctx, pro.label || "ما يفعله", pro.text || "", PALETTE.accent, W - pad - colW, colW, colTop, colBottom);
+  drawEvalColumn(ctx, con.label || "ما يغفله", con.text || "", PALETTE.inkSoft, pad, colW, colTop, colBottom);
+
+  // سطر النتيجة: fitText ضمن 92% من العرض (بحد أقصى سطرين)
+  const result = String(evalData?.result || "").replace(/\s*\n+\s*/g, " ");
+  const maxResultWidth = W * 0.92;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#14110D";
+  let resultSize = 30;
+  let resultLines = [];
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    ctx.font = `700 ${resultSize}px ${FONT_SANS}`;
+    resultLines = wrapText(ctx, result, maxResultWidth);
+    if (resultLines.length <= 2) break;
+    resultSize = Math.max(20, resultSize * 0.94);
+  }
+  const resultBottom = H - pad - 18;
+  for (let i = 0; i < resultLines.length; i += 1) {
+    ctx.fillText(resultLines[i], W / 2, resultBottom - (resultLines.length - 1 - i) * (resultSize * 1.2));
+  }
+
+  ctx.strokeStyle = "#14110D";
+  ctx.lineWidth = border;
+  ctx.strokeRect(border / 2, border / 2, W - border, H - border);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function buildLab(scene, materials, content) {
   const group = new THREE.Group();
   group.name = "lab-exhibits";
@@ -1824,39 +1570,40 @@ export function buildLab(scene, materials, content) {
   const result = evalData.result || "";
 
   const kioskSpecs = [
-    { x: -2.2, num: "08", title: "المختبر — صنّف الدليل", kind: "lab" },
-    { x: 2.2, num: "06", title: "التقويم — اختبر فهمك", kind: "quiz" }
+    { x: -1.25, num: "08", title: "المختبر — صنّف الدليل", kind: "lab" },
+    { x: 1.25, num: "06", title: "التقويم — اختبر فهمك", kind: "quiz" }
   ];
   kioskSpecs.forEach((spec) => {
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(1.2, 1.0, 0.7),
       materials.wallPlain
     );
-    base.position.set(spec.x, 0.5, -59.6);
+    base.position.set(spec.x, 0.5, -57.6);
     base.castShadow = true;
     base.receiveShadow = true;
-    hero.add(base);
+    group.add(base);
 
     const screenTexture = makePanel({
       num: spec.num,
       text: spec.title,
-      color: PALETTE.blue,
+      color: PALETTE.accent,
       tone: "paper",
       font: "sans",
-      widthM: 1.05,
-      heightM: 0.68,
+      widthM: 0.9,
+      heightM: 0.75,
       padding: 0.04,
-      pixelWidth: 512,
-      numPx: 44,
-      titlePx: 28,
+      pixelWidth: 1024,
+      numPx: 40,
+      titlePx: 64,
       borderPx: 3
     });
     const tilt = new THREE.Group();
-    tilt.position.set(spec.x, 1.1, -59.6 + 0.22);
-    tilt.rotation.x = THREE.MathUtils.degToRad(-20);
-    hero.add(tilt);
+    tilt.position.set(spec.x, 1.10, -57.6 + 0.22);
+    tilt.rotation.x = -0.28;
+    tilt.rotation.y = 0;
+    group.add(tilt);
     const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.05, 0.68),
+      new THREE.PlaneGeometry(0.9, 0.75),
       makePanelMaterial(screenTexture)
     );
     tilt.add(screen);
@@ -1864,49 +1611,21 @@ export function buildLab(scene, materials, content) {
       object: screen,
       data: { action: spec.kind, title: spec.title }
     });
-    addContactShadow(group, materials, spec.x, -59.6, 1.6, 1.2, 0.2);
+    addContactShadow(group, materials, spec.x, -57.6, 1.6, 1.2, 0.2);
   });
 
-  const wallSpecs = [
-    { x: -2.9, label: pro.label || "ما يفعله", text: pro.text || "", ry: Math.PI / 2, color: PALETTE.mint },
-    { x: 2.9, label: con.label || "ما يغفله", text: con.text || "", ry: -Math.PI / 2, color: PALETTE.ember }
-  ];
-  wallSpecs.forEach((spec) => {
-    const texture = makePanel({
-      kicker: spec.label,
-      text: spec.text,
-      color: spec.color,
-      tone: "paper",
-      font: "sans",
-      widthM: 1.4,
-      heightM: 2.6,
-      padding: 0.08,
-      pixelWidth: 1024,
-      titlePx: 36,
-      borderPx: 4
-    });
-    const panel = flatPanel(texture, 1.4, 2.6, materials, { border: 0.02 });
-    panel.position.set(spec.x, 2.35, -59.6);
-    panel.rotation.y = spec.ry;
-    hero.add(panel);
+  /* ملصق واحد 5.0×2.4 على الجدار الخلفي عند (0, 3.0, -59.68) */
+  const labPosterTexture = makeLabPosterTexture(evalData);
+  const labPoster = flatPanel(labPosterTexture, 5.0, 2.4, materials);
+  labPoster.position.set(0, 3.0, -59.68);
+  hero.add(labPoster);
+  interactables.push({
+    object: labPoster.userData.panel,
+    data: {
+      title: "المختبر والتقويم",
+      body: `${pro.label || "ما يفعله"}: ${pro.text || ""}\n${con.label || "ما يغفله"}: ${con.text || ""}\n${result}`
+    }
   });
-
-  const resultTexture = makePanel({
-    text: result,
-    tone: "paper",
-    font: "sans",
-    widthM: 6.0,
-    heightM: 0.55,
-    padding: 0.05,
-    pixelWidth: 2048,
-    titlePx: 30,
-    borderPx: 3
-  });
-  const resultPanel = flatPanel(resultTexture, 6.0, 0.55, materials, {
-    border: 0.02
-  });
-  resultPanel.position.set(0, 1.05, -59.6);
-  hero.add(resultPanel);
 
   return {
     group,
@@ -1914,6 +1633,7 @@ export function buildLab(scene, materials, content) {
     update() {},
     dispose() {
       scene.remove(group);
+      labPosterTexture.dispose();
       group.traverse((object) => {
         if (object.isMesh) object.geometry?.dispose?.();
       });
@@ -1924,6 +1644,90 @@ export function buildLab(scene, materials, content) {
 /* ------------------------------------------------------------
    المخرج (z -68…-60)
    ------------------------------------------------------------ */
+/* ملصق المخرج (M8): الاقتباس + الخلاصة + العلامة + الشكر + عمودا المراجع + سطر الإرشاد */
+function makeExitPosterTexture(conclusion, references) {
+  const widthM = 5.4;
+  const heightM = 3.2;
+  const W = 1500;
+  const H = Math.round((W * heightM) / widthM);
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#F7F2E8";
+  ctx.fillRect(0, 0, W, H);
+
+  const border = Math.max(6, Math.round(W * 0.012));
+  const pad = Math.round(W * 0.03);
+  ctx.direction = "rtl";
+  ctx.textBaseline = "alphabetic";
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#14110D";
+
+  ctx.font = `900 56px ${FONT_SERIF}`;
+  let y = pad + 56;
+  for (const line of wrapText(ctx, conclusion?.quote || "", W - pad * 2)) {
+    ctx.fillText(line, W / 2, y);
+    y += 56 * 1.5;
+  }
+
+  y += 16;
+  ctx.font = `400 32px ${FONT_SANS}`;
+  ctx.fillStyle = "rgba(20,17,13,0.85)";
+  for (const line of wrapText(ctx, conclusion?.text || "", W - pad * 2)) {
+    ctx.fillText(line, W / 2, y);
+    y += 32 * 1.5;
+  }
+
+  y += 18;
+  ctx.fillStyle = "#14110D";
+  ctx.font = `700 28px ${FONT_SANS}`;
+  ctx.fillText("روافد · مختبر النقد الأدبي", W / 2, y);
+  y += 28 * 1.6;
+  ctx.fillText("شكرًا لزيارتكم", W / 2, y);
+  y += 28 * 1.6;
+
+  // عمودان صغيران للمراجع (أول 8) بخط 30px
+  y += 8;
+  const refs = (references || []).slice(0, 8);
+  const colGap = Math.round(W * 0.08);
+  const colW = (W - pad * 2 - colGap) / 2;
+  const refTop = y;
+  ctx.font = `400 30px ${FONT_SANS}`;
+  ctx.fillStyle = "rgba(20,17,13,0.72)";
+  ctx.textAlign = "right";
+  const colSpecs = [
+    { lines: refs.slice(0, 4), right: W - pad },
+    { lines: refs.slice(4, 8), right: pad + colW }
+  ];
+  colSpecs.forEach((col) => {
+    col.lines.forEach((ref, ri) => {
+      ctx.fillText(shortLine(ref, 28), col.right, refTop + ri * 34);
+    });
+  });
+  y = refTop + 4 * 34;
+
+  // سطر إرشاد صغير
+  y += 14;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(20,17,13,0.55)";
+  ctx.font = `400 22px ${FONT_SANS}`;
+  ctx.fillText("اضغط Esc للخروج من أي لوحة · زر الوضع النصي أعلى الصفحة", W / 2, y);
+
+  ctx.strokeStyle = "#14110D";
+  ctx.lineWidth = border;
+  ctx.strokeRect(border / 2, border / 2, W - border, H - border);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function buildExit(scene, materials, content) {
   const group = new THREE.Group();
   group.name = "exit-exhibits";
@@ -1937,74 +1741,17 @@ export function buildExit(scene, materials, content) {
   const conclusion = content?.conclusion || {};
   const references = content?.references || [];
 
-  const quoteTexture = makePanel({
-    text: conclusion.quote || "",
-    color: PALETTE.skyWash,
-    tone: "accent",
-    font: "serif",
-    widthM: 6.2,
-    heightM: 2.6,
-    padding: 0.14,
-    pixelWidth: 2048,
-    titlePx: 56,
-    borderPx: 5
-  });
-  const quotePanel = flatPanel(quoteTexture, 6.2, 2.6, materials, { border: 0.02 });
-  quotePanel.position.set(0, 2.75, -67.55);
-  hero.add(quotePanel);
-
-  const textTexture = makePanel({
-    text: conclusion.text || "",
-    tone: "paper",
-    font: "sans",
-    widthM: 5.8,
-    heightM: 0.8,
-    padding: 0.06,
-    pixelWidth: 2048,
-    titlePx: 38,
-    borderPx: 3
-  });
-  const textPanel = flatPanel(textTexture, 5.8, 0.8, materials, { border: 0.02 });
-  textPanel.position.set(0, 1.15, -67.55);
-  hero.add(textPanel);
-
-  const stripTexture = makePanel({
-    text: "روافد · مختبر النقد الأدبي",
-    tone: "paper",
-    font: "sans",
-    widthM: 3.4,
-    heightM: 0.4,
-    padding: 0.04,
-    pixelWidth: 1024,
-    titlePx: 30,
-    borderPx: 2
-  });
-  const stripPanel = flatPanel(stripTexture, 3.4, 0.4, materials, { border: 0.02 });
-  stripPanel.position.set(0, 0.42, -67.55);
-  hero.add(stripPanel);
-
-  const refs = references.slice(0, 8);
-  const cols = [refs.slice(0, 4).join("\n"), refs.slice(4, 8).join("\n")];
-  const refSpecs = [
-    { x: -5.82, ry: Math.PI / 2 },
-    { x: 5.82, ry: -Math.PI / 2 }
-  ];
-  refSpecs.forEach((spec, index) => {
-    const texture = makePanel({
-      text: cols[index],
-      tone: "paper",
-      font: "sans",
-      widthM: 1.9,
-      heightM: 2.0,
-      padding: 0.08,
-      pixelWidth: 1024,
-      titlePx: 30,
-      borderPx: 3
-    });
-    const panel = flatPanel(texture, 1.9, 2.0, materials, { border: 0.02 });
-    panel.position.set(spec.x, 2.3, -64.5);
-    panel.rotation.y = spec.ry;
-    group.add(panel);
+  /* ملصق واحد 5.4×3.2 عند (0, 2.6, -67.55): اقتباس + خلاصة + علامة + شكر + مراجع */
+  const exitTexture = makeExitPosterTexture(conclusion, references);
+  const exitPoster = flatPanel(exitTexture, 5.4, 3.2, materials);
+  exitPoster.position.set(0, 2.6, -67.55);
+  hero.add(exitPoster);
+  interactables.push({
+    object: exitPoster.userData.panel,
+    data: {
+      title: "الخلاصة",
+      body: `${conclusion.quote || ""}\n${conclusion.text || ""}`
+    }
   });
 
   return {
@@ -2013,6 +1760,7 @@ export function buildExit(scene, materials, content) {
     update() {},
     dispose() {
       scene.remove(group);
+      exitTexture.dispose();
       group.traverse((object) => {
         if (object.isMesh) object.geometry?.dispose?.();
       });

@@ -9,14 +9,13 @@ import {
   HALLS,
   PALETTE,
   STATIONS,
-  detectQuality,
-  hallAtZ
+  detectQuality
 } from "./config.js";
 import { loadContent } from "./content.js";
 import { disposeAllTextures, initTypography, loadFonts } from "./typography.js";
 import { createMaterials } from "./materials.js";
 import { buildWorld } from "./world.js";
-import { buildAtrium, buildMethod, buildPioneers, buildConcepts, buildApplication, buildVerse, buildFilm, buildLab, buildExit, buildWayfinding, loadPortraitTextures, loadFilmPoster } from "./exhibits.js";
+import { buildAtrium, buildMethod, buildPioneers, buildConcepts, buildApplication, buildVerse, buildFilm, buildLab, buildExit, loadPortraitTextures, loadFilmPoster } from "./exhibits.js";
 import { setupLighting } from "./lighting.js";
 import { createEffects } from "./effects.js";
 import { CameraRig, frameHero, frameCheck } from "./camera.js";
@@ -52,7 +51,6 @@ let verseExhibits = null;
 let filmExhibits = null;
 let labExhibits = null;
 let exitExhibits = null;
-let wayfinding = null;
 let effects = null;
 let interactions = null;
 let exhibitGroups = null;
@@ -105,7 +103,6 @@ const api = {
       ready: state.ready,
       quality: state.quality,
       still: state.still,
-      free: Boolean(rig?.isFree),
       station: rig ? STATIONS[rig.index]?.id : null,
       position: camera
         ? [
@@ -161,50 +158,75 @@ function setActiveHall(hallId, keepId = null) {
   }
   activeHallId = hallId;
   if (hallId === "film") enterFilm();
-  else if (filmVideo && !filmVideo.paused) filmVideo.pause();
+  else leaveFilm();
   showExitButtons(hallId === "exit");
+}
+
+/* عند مغادرة قاعة الفيلم: أوقف الفيديو، أعِد البوستر، وأخفِ زر التشغيل */
+function leaveFilm() {
+  if (filmVideo) filmVideo.pause();
+  if (filmExhibits?.screenMaterial && filmExhibits.initialMap) {
+    filmExhibits.screenMaterial.map = filmExhibits.initialMap;
+    filmExhibits.screenMaterial.needsUpdate = true;
+  }
+  document.getElementById("film-overlay-play")?.setAttribute("hidden", "");
 }
 
 /* إنشاء نسيج الفيديو عند أول دخول لقاعة الفيلم فقط */
 function enterFilm() {
-  if (filmEntered || !filmExhibits) return;
-  filmEntered = true;
-  const video = document.getElementById("film-video");
-  if (!video) return;
-  filmVideo = video;
-  const texture = new THREE.VideoTexture(video);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  filmVideoTexture = texture;
-  filmExhibits.screenMaterial.map = texture;
-  filmExhibits.screenMaterial.needsUpdate = true;
-  document.body.classList.add("museum-film-active");
+  if (!filmExhibits) return;
+  if (!filmEntered) {
+    filmEntered = true;
+    const video = document.getElementById("film-video");
+    if (!video) return;
+    filmVideo = video;
+    const texture = new THREE.VideoTexture(video);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    filmVideoTexture = texture;
+    document.body.classList.add("museum-film-active");
 
-  const playBtn = document.getElementById("film-play");
-  const muteBtn = document.getElementById("film-mute");
-  const progress = document.getElementById("film-progress");
-  if (playBtn) {
-    playBtn.addEventListener("click", () => {
-      if (!video) return;
-      if (video.paused) video.play();
-      else video.pause();
-    });
+    // M8: أبقِ الشاشة على البوستر (بالعنوان) حتى يضغط الزائر زر التشغيل الكبير
+    const overlayPlay = document.getElementById("film-overlay-play");
+    if (overlayPlay) {
+      overlayPlay.addEventListener("click", () => {
+        if (!video || !filmExhibits) return;
+        filmExhibits.screenMaterial.map = filmVideoTexture;
+        filmExhibits.screenMaterial.needsUpdate = true;
+        video.play();
+        overlayPlay.setAttribute("hidden", "");
+      });
+    }
+
+    const playBtn = document.getElementById("film-play");
+    const muteBtn = document.getElementById("film-mute");
+    const progress = document.getElementById("film-progress");
+    if (playBtn) {
+      playBtn.addEventListener("click", () => {
+        if (!video) return;
+        if (video.paused) video.play();
+        else video.pause();
+      });
+    }
+    if (muteBtn) {
+      muteBtn.addEventListener("click", () => {
+        video.muted = !video.muted;
+        muteBtn.textContent = video.muted ? "🔇" : "🔊";
+      });
+    }
+    if (progress) {
+      video.addEventListener("timeupdate", () => {
+        if (video.duration) progress.value = (video.currentTime / video.duration) * 1000;
+      });
+      progress.addEventListener("input", () => {
+        if (video.duration) video.currentTime = (progress.value / 1000) * video.duration;
+      });
+    }
   }
-  if (muteBtn) {
-    muteBtn.addEventListener("click", () => {
-      video.muted = !video.muted;
-      muteBtn.textContent = video.muted ? "🔇" : "🔊";
-    });
-  }
-  if (progress) {
-    video.addEventListener("timeupdate", () => {
-      if (video.duration) progress.value = (video.currentTime / video.duration) * 1000;
-    });
-    progress.addEventListener("input", () => {
-      if (video.duration) video.currentTime = (progress.value / 1000) * video.duration;
-    });
-  }
+
+  // أظهر زر التشغيل الكبير عند كل دخول (قبل التشغيل)
+  document.getElementById("film-overlay-play")?.removeAttribute("hidden");
 }
 
 /* زرّا المخرج الثابتان */
@@ -244,7 +266,7 @@ function frameCheckStation(station) {
 /* يحسب مواضع الكاميرا لكل محطة من مجموعة البطل، ويصحّحها آليًا */
 function computeHeroFraming() {
   for (const station of STATIONS) {
-    if (!station.hero) continue;
+    if (!station.hero || station.fixed) continue;
     const hero = scene.getObjectByName(station.hero);
     if (!hero) continue;
 
@@ -298,7 +320,6 @@ function goToIndex(index) {
     STATIONS[clamped].id,
     state.still ? null : previous
   );
-  ui?.setFree(false);
   ui?.setStation(clamped);
   ui?.closePanel();
   markDirty();
@@ -315,14 +336,10 @@ function step(delta) {
   goToIndex(nextIndex);
 }
 
-function toggleFree() {
-  if (!rig) return;
-  const enabled = !rig.isFree;
-  rig.setFree(enabled);
-  ui?.setFree(enabled);
-  if (enabled) ui?.closePanel();
-  else ui?.setStation(rig.index);
+function recenterView() {
+  rig?.recenter();
   markDirty();
+  if (state.still) renderNow();
 }
 
 function showFallback(message) {
@@ -371,7 +388,7 @@ async function boot() {
     onNext: () => step(1),
     onPrev: () => step(-1),
     onSelect: (index) => goToIndex(index),
-    onToggleFree: toggleFree,
+    onRecenter: recenterView,
     onEnter: () => markDirty()
   });
 
@@ -450,7 +467,6 @@ async function boot() {
   filmExhibits = buildFilm(scene, materials, content, filmPosterTexture);
   labExhibits = buildLab(scene, materials, content);
   exitExhibits = buildExit(scene, materials, content);
-  wayfinding = buildWayfinding(scene, materials);
 
   exhibitGroups = {
     atrium: exhibits.group,
@@ -551,10 +567,6 @@ function tick(now) {
   if (!state.still) {
     state.elapsed += dt;
     rig.update(dt);
-    if (rig.isFree) {
-      const hall = hallAtZ(camera.position.z);
-      if (hall && hall.id !== activeHallId) setActiveHall(hall.id);
-    }
     if (!state.reducedMotion) {
       exhibits.update(dt, state.elapsed);
       methodExhibits.update(dt, state.elapsed);
@@ -615,11 +627,7 @@ window.addEventListener("keydown", (event) => {
     markDirty();
     return;
   }
-  if (event.code === "KeyF" && !event.repeat) {
-    toggleFree();
-    return;
-  }
-  if (!rig || rig.isFree || ui?.isPanelOpen) return;
+  if (!rig || ui?.isPanelOpen) return;
   if (event.key === "ArrowLeft") {
     event.preventDefault();
     step(1);
@@ -643,7 +651,6 @@ window.addEventListener("beforeunload", () => {
   pioneerExhibits?.dispose();
   conceptExhibits?.dispose();
   applicationExhibits?.dispose();
-  wayfinding?.dispose();
   effects?.dispose();
   disposeAllTextures();
   renderer?.dispose();

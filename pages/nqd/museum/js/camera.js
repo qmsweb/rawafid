@@ -4,7 +4,7 @@
    ============================================================ */
 
 import * as THREE from "three";
-import { CAMERA, clampWalkPosition } from "./config.js";
+import { CAMERA } from "./config.js";
 
 const V3 = THREE.Vector3;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -24,10 +24,17 @@ export function frameHero(camera, heroObject, fill = 0.62, opts = {}) {
   const center = box.getCenter(new THREE.Vector3());
   const vFov = THREE.MathUtils.degToRad(camera.fov);
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-  const distV = (size.y / 2) / (Math.tan(vFov / 2) * fill);
-  const distH = (size.x / 2) / (Math.tan(hFov / 2) * fill);
-  // البعد الأكبر للبطل هو من يحدد المسافة (وليس max) ليلتزم معيار 0.60–0.78
-  const distance = (size.x >= size.y ? distH : distV) + size.z / 2 + 0.6;
+  let distance;
+  if (camera.aspect < 1) {
+    // M10: جوال (عمودي) — تأطير العرض فقط حتى لا يُقصّ عرض البطل
+    const distH = (size.x / 2) / (Math.tan(hFov / 2) * 1.0);
+    distance = distH + size.z / 2 + 0.6;
+  } else {
+    const distV = (size.y / 2) / (Math.tan(vFov / 2) * fill);
+    const distH = (size.x / 2) / (Math.tan(hFov / 2) * fill);
+    // البعد الأكبر للبطل هو من يحدد المسافة ليلتزم معيار 0.60–0.78
+    distance = (size.x >= size.y ? distH : distV) + size.z / 2 + 0.6;
+  }
   const look = opts.look ?? 1;
   const target = center.clone();
   const pos = new THREE.Vector3(
@@ -100,21 +107,15 @@ export class CameraRig {
     this.still = Boolean(options.still);
     this.reducedMotion = Boolean(options.reducedMotion);
     this.index = 0;
-    this.free = false;
     this.transition = null;
     this.baseYaw = 0;
     this.basePitch = 0;
     this.yaw = 0;
     this.pitch = 0;
-    this.keys = new Set();
     this.drag = null;
     this.onArrive = null;
 
     this._bind();
-  }
-
-  get isFree() {
-    return this.free;
   }
 
   get currentStation() {
@@ -158,14 +159,11 @@ export class CameraRig {
       index === this.index &&
       !force &&
       !instant &&
-      !this.transition &&
-      !this.free
+      !this.transition
     ) {
       return true;
     }
 
-    this.free = false;
-    this.keys.clear();
     this.index = index;
 
     if (instant || this.still || this.reducedMotion) {
@@ -210,27 +208,19 @@ export class CameraRig {
     return this.camera.position.clone().add(direction.multiplyScalar(6));
   }
 
-  setFree(enabled) {
-    if (enabled === this.free) return;
-    this.free = enabled;
-    if (enabled) {
-      this.transition = null;
-      this.keys.clear();
-      const direction = new V3();
-      this.camera.getWorldDirection(direction);
-      this.yaw = Math.atan2(-direction.x, -direction.z);
-      this.pitch = Math.asin(clamp(direction.y, -1, 1));
-    } else {
-      this.goTo(this.index, { force: true });
-    }
-  }
-
   setStill(value) {
     this.still = Boolean(value);
     if (this.still && this.transition) {
       const end = this.transition;
       this.snapTo(end.endPos, end.endTarget);
     }
+  }
+
+  /* إعادة التمركز: العودة إلى اتجاه المحطة */
+  recenter() {
+    this.yaw = this.baseYaw;
+    this.pitch = this.basePitch;
+    this.applyRotation();
   }
 
   update(dt) {
@@ -248,34 +238,7 @@ export class CameraRig {
       return;
     }
 
-    if (this.free) {
-      this.updateWalk(dt);
-      this.applyRotation();
-      return;
-    }
-
     this.applyRotation();
-  }
-
-  updateWalk(dt) {
-    const forward =
-      (this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0) -
-      (this.keys.has("KeyS") || this.keys.has("ArrowDown") ? 1 : 0);
-    const strafe =
-      (this.keys.has("KeyD") || this.keys.has("ArrowRight") ? 1 : 0) -
-      (this.keys.has("KeyA") || this.keys.has("ArrowLeft") ? 1 : 0);
-    if (!forward && !strafe) return;
-
-    const fast = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
-    const speed = CAMERA.walkSpeed * (fast ? 1.7 : 1);
-    const sin = Math.sin(this.yaw);
-    const cos = Math.cos(this.yaw);
-    const previous = this.camera.position.clone();
-    const next = this.camera.position.clone();
-    next.x += (-sin * forward + cos * strafe) * speed * dt;
-    next.z += (-cos * forward - sin * strafe) * speed * dt;
-    clampWalkPosition(next, previous);
-    this.camera.position.copy(next);
   }
 
   _bind() {
@@ -299,21 +262,16 @@ export class CameraRig {
       if (this.transition) return;
 
       const sensitivity = CAMERA.sensitivity;
-      if (this.free) {
-        this.yaw -= dx * sensitivity;
-        this.pitch = clamp(this.pitch - dy * sensitivity, -1.15, 1.15);
-      } else {
-        this.yaw = clamp(
-          this.yaw - dx * sensitivity,
-          this.baseYaw - CAMERA.maxYaw,
-          this.baseYaw + CAMERA.maxYaw
-        );
-        this.pitch = clamp(
-          this.pitch - dy * sensitivity,
-          this.basePitch - CAMERA.maxPitch,
-          this.basePitch + CAMERA.maxPitch
-        );
-      }
+      this.yaw = clamp(
+        this.yaw - dx * sensitivity,
+        this.baseYaw - CAMERA.maxYaw,
+        this.baseYaw + CAMERA.maxYaw
+      );
+      this.pitch = clamp(
+        this.pitch - dy * sensitivity,
+        this.basePitch - CAMERA.maxPitch,
+        this.basePitch + CAMERA.maxPitch
+      );
     };
 
     this._onPointerUp = (event) => {
@@ -322,39 +280,10 @@ export class CameraRig {
       this.dom.classList.remove("is-dragging");
     };
 
-    this._onKeyDown = (event) => {
-      if (!this.free) return;
-      const codes = [
-        "KeyW",
-        "KeyA",
-        "KeyS",
-        "KeyD",
-        "ArrowUp",
-        "ArrowDown",
-        "ArrowLeft",
-        "ArrowRight",
-        "ShiftLeft",
-        "ShiftRight"
-      ];
-      if (codes.includes(event.code)) {
-        this.keys.add(event.code);
-        event.preventDefault();
-      }
-    };
-
-    this._onKeyUp = (event) => {
-      this.keys.delete(event.code);
-    };
-
-    this._onBlur = () => this.keys.clear();
-
     this.dom.addEventListener("pointerdown", this._onPointerDown);
     this.dom.addEventListener("pointermove", this._onPointerMove);
     this.dom.addEventListener("pointerup", this._onPointerUp);
     this.dom.addEventListener("pointercancel", this._onPointerUp);
-    window.addEventListener("keydown", this._onKeyDown);
-    window.addEventListener("keyup", this._onKeyUp);
-    window.addEventListener("blur", this._onBlur);
   }
 
   dispose() {
@@ -362,8 +291,5 @@ export class CameraRig {
     this.dom.removeEventListener("pointermove", this._onPointerMove);
     this.dom.removeEventListener("pointerup", this._onPointerUp);
     this.dom.removeEventListener("pointercancel", this._onPointerUp);
-    window.removeEventListener("keydown", this._onKeyDown);
-    window.removeEventListener("keyup", this._onKeyUp);
-    window.removeEventListener("blur", this._onBlur);
   }
 }

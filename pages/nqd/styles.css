@@ -3492,3 +3492,11 @@ video:focus-visible {
     animation: none;
   }
 }
+
+/* زر المعرض ثلاثي الأبعاد (M5C) */
+.nqd-hero__actions {
+  margin-top: 24px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}

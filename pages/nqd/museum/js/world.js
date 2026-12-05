@@ -4,7 +4,7 @@
    ============================================================ */
 
 import * as THREE from "three";
-import { DOOR, HALLS, PALETTE, WALL_T } from "./config.js";
+import { HALLS, PALETTE, WALL_T } from "./config.js";
 
 function addBox(group, material, width, height, depth, x, y, z) {
   const mesh = new THREE.Mesh(
@@ -17,53 +17,9 @@ function addBox(group, material, width, height, depth, x, y, z) {
   return mesh;
 }
 
-/* جدار نهاية كامل بفتحة باب مستطيلة واحدة (إزاحة اختيارية للباب) */
-function makeDoorWallShape(width, height, offset = 0) {
-  const shape = new THREE.Shape();
-  shape.moveTo(-width / 2, 0);
-  shape.lineTo(width / 2, 0);
-  shape.lineTo(width / 2, height);
-  shape.lineTo(-width / 2, height);
-  shape.closePath();
-
-  const hole = new THREE.Path();
-  hole.moveTo(offset - DOOR.half, 0.02);
-  hole.lineTo(offset - DOOR.half, DOOR.height);
-  hole.lineTo(offset + DOOR.half, DOOR.height);
-  hole.lineTo(offset + DOOR.half, 0.02);
-  hole.closePath();
-  shape.holes.push(hole);
-  return shape;
-}
-
-/* إطار أسود رفيع حول الباب */
-function makeDoorFrameShape(offset = 0) {
-  const shape = new THREE.Shape();
-  shape.moveTo(offset - DOOR.half - 0.04, 0);
-  shape.lineTo(offset + DOOR.half + 0.04, 0);
-  shape.lineTo(offset + DOOR.half + 0.04, DOOR.height + 0.04);
-  shape.lineTo(offset - DOOR.half - 0.04, DOOR.height + 0.04);
-  shape.closePath();
-
-  const hole = new THREE.Path();
-  hole.moveTo(offset - DOOR.half, 0.02);
-  hole.lineTo(offset - DOOR.half, DOOR.height);
-  hole.lineTo(offset + DOOR.half, DOOR.height);
-  hole.lineTo(offset + DOOR.half, 0.02);
-  hole.closePath();
-  shape.holes.push(hole);
-  return shape;
-}
-
-function buildDivider(group, materials, boundary, width, height, wallMaterial, offset = 0) {
-  const geometry = new THREE.ExtrudeGeometry(makeDoorWallShape(width, height, offset), {
-    depth: WALL_T,
-    bevelEnabled: false
-  });
-  const wall = new THREE.Mesh(geometry, wallMaterial || materials.wallPlain);
-  wall.position.z = boundary - WALL_T / 2;
-  wall.receiveShadow = true;
-  group.add(wall);
+/* جدار فاصل مصمت (بلا فتحات — القاعات مغلقة بالكامل، M5C) */
+function buildDivider(group, materials, boundary, width, height, wallMaterial) {
+  addBox(group, wallMaterial, width, height, WALL_T, 0, height / 2, boundary - WALL_T / 2);
 }
 
 function buildSideWalls(group, materials, hall) {
@@ -198,11 +154,11 @@ export function buildWorld(scene, materials) {
 
     for (const side of [-1, 1]) {
       baseboards.push({
-        x: side * (limit - 0.025),
-        y: 0.05,
+        x: side * (limit - 0.035),
+        y: 0.03,
         z: centerZ,
         w: 0.05,
-        h: 0.10,
+        h: 0.06,
         d: depth - 0.02
       });
       accents.push({
@@ -217,8 +173,7 @@ export function buildWorld(scene, materials) {
     }
   }
 
-  /* الجدران الفاصلة: جدار كامل + باب واحد */
-  const boundaries = [];
+  /* الجدران الفاصلة: جدار مصمت كامل */
   for (let i = 0; i < HALLS.length - 1; i += 1) {
     const current = HALLS[i];
     const next = HALLS[i + 1];
@@ -227,30 +182,18 @@ export function buildWorld(scene, materials) {
     const height = Math.max(current.height, next.height);
     const wallMaterial =
       current.dark || next.dark ? materials.darkWall : materials.wallPlain;
-    // LAYOUT §2: باب قاعة الرواد (الحد الفاصل مع المفاهيم) عند x=-4.4
-    const doorOffset = boundary === -10 ? -4.4 : 0;
-    buildDivider(group, materials, boundary, width, height, wallMaterial, doorOffset);
-    boundaries.push({ boundary, next, doorOffset });
+    buildDivider(group, materials, boundary, width, height, wallMaterial);
 
-    // قواعد أرضية على جانبَي الباب (تدعم الإزاحة)
-    const halfW = width / 2;
-    const leftSeg = doorOffset - DOOR.half - -halfW;
-    const rightSeg = halfW - (doorOffset + DOOR.half);
-    for (const seg of [
-      { x: -halfW + leftSeg / 2, w: leftSeg },
-      { x: halfW - rightSeg / 2, w: rightSeg }
-    ]) {
-      if (seg.w < 0.01) continue;
-      for (const face of [-1, 1]) {
-        baseboards.push({
-          x: seg.x,
-          y: 0.05,
-          z: boundary + face * 0.212,
-          w: seg.w,
-          h: 0.10,
-          d: 0.04
-        });
-      }
+    // قواعد أرضية متصلة على جانبي الجدار
+    for (const face of [-1, 1]) {
+      baseboards.push({
+        x: 0,
+        y: 0.03,
+        z: boundary + face * 0.222,
+        w: width,
+        h: 0.06,
+        d: 0.04
+      });
     }
   }
 
@@ -268,10 +211,10 @@ export function buildWorld(scene, materials) {
   );
   baseboards.push({
     x: 0,
-    y: 0.05,
-    z: 29.775,
+    y: 0.03,
+    z: 29.785,
     w: entrance.width + WALL_T * 2,
-    h: 0.10,
+    h: 0.06,
     d: 0.04
   });
 
@@ -288,59 +231,40 @@ export function buildWorld(scene, materials) {
   );
   baseboards.push({
     x: 0,
-    y: 0.05,
-    z: -67.775,
+    y: 0.03,
+    z: -67.785,
     w: exitHall.width + WALL_T * 2,
-    h: 0.10,
+    h: 0.06,
     d: 0.04
   });
 
-  /* إطارات الأبواب السوداء */
-  const frameGeometry = new THREE.ExtrudeGeometry(makeDoorFrameShape(), {
-    depth: WALL_T + 0.04,
-    bevelEnabled: false
-  });
-  const frames = new THREE.InstancedMesh(
-    frameGeometry,
-    materials.trim,
-    boundaries.length
-  );
-  const dummy = new THREE.Object3D();
-  boundaries.forEach((item, index) => {
-    dummy.position.set(item.doorOffset, 0, item.boundary - (WALL_T + 0.04) / 2);
-    dummy.updateMatrix();
-    frames.setMatrixAt(index, dummy.matrix);
-  });
-  frames.instanceMatrix.needsUpdate = true;
-  group.add(frames);
-
-  /* لوحة سوداء تُغلق كل باب خلفه مباشرة (منع تسريب الضوء) */
-  if (boundaries.length) {
-    const doorGeometry = new THREE.PlaneGeometry(DOOR.width + 0.02, DOOR.height + 0.02);
-    const doorMaterial = new THREE.MeshBasicMaterial({
-      color: 0x0b0b0b,
-      side: THREE.DoubleSide,
-      toneMapped: false
-    });
-    const doors = new THREE.InstancedMesh(
-      doorGeometry,
-      doorMaterial,
-      boundaries.length
-    );
-    boundaries.forEach((item, index) => {
-      dummy.position.set(item.doorOffset, DOOR.height / 2, item.boundary - WALL_T / 2);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      doors.setMatrixAt(index, dummy.matrix);
-    });
-    doors.instanceMatrix.needsUpdate = true;
-    group.add(doors);
-  }
-
   /* عناصر مكرّرة */
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  createInstancedBoxes(group, unitBox, materials.trim, baseboards);
+  const baseboardMaterial = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    roughness: 0.6,
+    metalness: 0.05,
+    emissive: 0x000000
+  });
+  createInstancedBoxes(group, unitBox, baseboardMaterial, baseboards);
+
+  // M11: خط طيني رفيع فوق القاعدة
+  const clayLineMaterial = new THREE.MeshStandardMaterial({
+    color: PALETTE.accent,
+    roughness: 0.55,
+    metalness: 0.05,
+    emissive: 0x000000
+  });
+  const clayLines = baseboards.map((b) => ({
+    x: b.x,
+    y: 0.09,
+    z: b.z,
+    w: b.w,
+    h: 0.02,
+    d: b.d + 0.01
+  }));
+  createInstancedBoxes(group, unitBox, clayLineMaterial, clayLines);
+
   const accentMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.62,

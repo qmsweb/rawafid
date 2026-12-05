@@ -87,8 +87,8 @@ function luminance(hex) {
 }
 
 function inkFor(bg) {
-  // عتبة تباين عملية: الأسود يتفوّق على الأبيض فوق الألوان المشبعة
-  return luminance(bg) > 0.18 ? "#000000" : "#ffffff";
+  // تباين عملي: الورق فوق الخلفيات الداكنة، والحبر فوق الفاتحة
+  return luminance(bg) > 0.22 ? "#14110D" : "#F7F2E8";
 }
 
 function wrapWords(ctx, text, maxWidth) {
@@ -148,7 +148,7 @@ export function makePanel(options = {}) {
     text = "",
     sub = "",
     num = "",
-    color = "#4da2ff",
+    color = "#C2653F",
     tone = "paper",
     font = "sans",
     align = "right",
@@ -162,7 +162,8 @@ export function makePanel(options = {}) {
     titlePx = null,
     numPx = null,
     subPx = null,
-    borderPx = 0
+    borderPx = 0,
+    bg = ""
   } = options;
 
   let widthPx = Math.max(256, Math.round(pixelWidth));
@@ -188,21 +189,23 @@ export function makePanel(options = {}) {
   const contentTop = Math.max(pad, H * 0.04);
   const contentBottom = Math.min(H - pad, H * 0.96);
 
-  let background = "#ffffff";
-  let foreground = "#000000";
+  let background = "#F7F2E8";
+  let foreground = "#14110D";
   let accent = color;
 
   if (tone === "ink") {
-    background = "#000000";
-    foreground = "#ffffff";
+    background = "#14110D";
+    foreground = "#EFE7D9";
   } else if (tone === "accent") {
     background = color;
     foreground = inkFor(color);
     accent = foreground;
   } else if (tone === "label") {
-    background = "#ffffff";
-    foreground = "#000000";
+    background = "#F7F2E8";
+    foreground = "#14110D";
   }
+
+  if (bg) background = bg;
 
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, W, H);
@@ -309,7 +312,7 @@ export function makePanel(options = {}) {
   if (rule) {
     const ruleY =
       H - pad - subBlock - (sub ? gap * 0.35 : 0) - Math.max(2, H * 0.004);
-    ctx.fillStyle = tone === "ink" ? "#ffffff" : "#000000";
+    ctx.fillStyle = tone === "ink" ? "#EFE7D9" : "#14110D";
     ctx.fillRect(pad, ruleY, W - pad * 2, Math.max(3, H * 0.006));
   }
 
@@ -326,17 +329,16 @@ export function makePanel(options = {}) {
     }
   }
 
-  if (borderPx > 0) {
-    ctx.strokeStyle =
-      tone === "ink" ? "#ffffff" : "#000000";
-    ctx.lineWidth = borderPx;
-    ctx.strokeRect(
-      borderPx / 2,
-      borderPx / 2,
-      W - borderPx,
-      H - borderPx
-    );
-  }
+  // M7/M10: الحدّ يُرسم داخل النسيج دائمًا — سماكة متناسبة (≥ 6px)
+  const effectiveBorderPx = Math.max(6, Math.round(W * 0.012));
+  ctx.strokeStyle = tone === "ink" ? "#EFE7D9" : "#14110D";
+  ctx.lineWidth = effectiveBorderPx;
+  ctx.strokeRect(
+    effectiveBorderPx / 2,
+    effectiveBorderPx / 2,
+    W - effectiveBorderPx,
+    H - effectiveBorderPx
+  );
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -349,6 +351,7 @@ export function makePanel(options = {}) {
 }
 
 export function makePanelMaterial(texture, options = {}) {
+  // M11: لوحات ورقية مقروءة دائمًا (غير متأثرة بإضاءة القاعة) عبر MeshBasicMaterial
   return new THREE.MeshBasicMaterial({
     map: texture,
     toneMapped: false,

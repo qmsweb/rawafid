@@ -34,10 +34,10 @@ function textureFromCanvas(canvas, anisotropy, { repeat = null } = {}) {
   return texture;
 }
 
-/* رخام ورقي: عروق #dcd8d1 منخفضة التباين على #e8e5df (LAYOUT §إصلاحات 1) */
+/* رخام حبري داكن: عروق أفتح قليلًا على أرضية #241E18 (M11) */
 function makeMarbleCanvas() {
   return makeCanvas(1024, (ctx, w, h) => {
-    ctx.fillStyle = "#e8e5df";
+    ctx.fillStyle = "#241E18";
     ctx.fillRect(0, 0, w, h);
     const random = seededRandom(7);
 
@@ -47,13 +47,13 @@ function makeMarbleCanvas() {
       const gy = random() * h;
       const radius = 120 + random() * 280;
       const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, radius);
-      grad.addColorStop(0, "rgba(220,216,209,0.10)");
-      grad.addColorStop(1, "rgba(220,216,209,0)");
+      grad.addColorStop(0, "rgba(44,38,31,0.10)");
+      grad.addColorStop(1, "rgba(44,38,31,0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // عروق رمادية #dcd8d1
+    // عروق رمادية داكنة
     for (let i = 0; i < 42; i += 1) {
       const startX = random() * w;
       const startY = -40;
@@ -64,21 +64,21 @@ function makeMarbleCanvas() {
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.quadraticCurveTo(midX, midY, endX, endY);
-      ctx.strokeStyle = `rgba(220,216,209,${0.14 + random() * 0.18})`;
+      ctx.strokeStyle = `rgba(52,45,38,${0.14 + random() * 0.18})`;
       ctx.lineWidth = 0.7 + random() * 2.6;
       ctx.stroke();
     }
   });
 }
 
-/* ورق الجدران: أبيض محايد مع حبيبات وألياف ناعمة */
+/* ورق الجدران الحبري: داكن مع حبيبات وألياف ناعمة فاتحة قليلًا */
 function makePaperCanvas() {
   return makeCanvas(512, (ctx, w, h) => {
-    ctx.fillStyle = "#fafafa";
+    ctx.fillStyle = "#1B1712";
     ctx.fillRect(0, 0, w, h);
     const random = seededRandom(21);
     for (let i = 0; i < 4200; i += 1) {
-      ctx.fillStyle = `rgba(0,0,0,${0.006 + random() * 0.022})`;
+      ctx.fillStyle = `rgba(239,231,217,${0.006 + random() * 0.022})`;
       ctx.fillRect(random() * w, random() * h, 1, 1);
     }
     // ألياف قصيرة تعطي إحساس الورق عند الإضاءة الجانبية
@@ -88,7 +88,7 @@ function makePaperCanvas() {
       const y = random() * h;
       const length = 4 + random() * 16;
       const angle = (random() - 0.5) * 0.5;
-      ctx.strokeStyle = `rgba(0,0,0,${0.012 + random() * 0.028})`;
+      ctx.strokeStyle = `rgba(239,231,217,${0.012 + random() * 0.028})`;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
@@ -179,47 +179,55 @@ export function createMaterials(renderer, quality = "high") {
     floor: new THREE.MeshStandardMaterial({
       map: marbleTexture,
       color: new THREE.Color(PALETTE.floor),
-      roughness: 0.38,
-      metalness: 0.03,
+      roughness: 0.45,
+      metalness: 0.06,
+      emissive: 0x000000,
       envMapIntensity: 0.55
     }),
     wall: new THREE.MeshStandardMaterial({
       map: paperTexture,
       color: PALETTE.wall,
       roughness: 0.95,
-      metalness: 0
+      metalness: 0,
+      emissive: 0x000000
     }),
     wallPlain: new THREE.MeshStandardMaterial({
       color: PALETTE.wall,
       roughness: 0.95,
-      metalness: 0
+      metalness: 0,
+      emissive: 0x000000
     }),
     wallInside: new THREE.MeshStandardMaterial({
       map: paperTexture,
       color: PALETTE.wall,
       roughness: 0.95,
       metalness: 0,
+      emissive: 0x000000,
       side: THREE.DoubleSide
     }),
     ceiling: new THREE.MeshStandardMaterial({
       color: PALETTE.ceiling,
       roughness: 0.95,
-      metalness: 0
+      metalness: 0,
+      emissive: 0x000000
     }),
     darkWall: new THREE.MeshStandardMaterial({
-      color: "#121212",
+      color: "#1B1712",
       roughness: 0.86,
-      metalness: 0.02
+      metalness: 0.02,
+      emissive: 0x000000
     }),
     darkCeiling: new THREE.MeshStandardMaterial({
-      color: "#0a0a0a",
+      color: "#14110D",
       roughness: 1,
-      metalness: 0
+      metalness: 0,
+      emissive: 0x000000
     }),
     darkFloor: new THREE.MeshStandardMaterial({
-      color: "#151515",
+      color: "#241E18",
       roughness: 0.48,
       metalness: 0.06,
+      emissive: 0x000000,
       envMapIntensity: 0.5
     }),
     plinth: new THREE.MeshStandardMaterial({
@@ -233,13 +241,13 @@ export function createMaterials(renderer, quality = "high") {
       metalness: 0.05
     }),
     brass: new THREE.MeshStandardMaterial({
-      color: PALETTE.sun,
-      metalness: 0.92,
-      roughness: 0.26,
-      envMapIntensity: 1.5
+      color: PALETTE.accent,
+      metalness: 0.72,
+      roughness: 0.34,
+      envMapIntensity: 1.3
     }),
     wood: new THREE.MeshStandardMaterial({
-      color: new THREE.Color(PALETTE.sun).lerp(new THREE.Color(PALETTE.paper), 0.62),
+      color: new THREE.Color(PALETTE.accent).lerp(new THREE.Color(PALETTE.paper), 0.62),
       roughness: 0.68,
       metalness: 0.02
     }),
@@ -250,7 +258,7 @@ export function createMaterials(renderer, quality = "high") {
     glass,
     acrylic: glass,
     accent: new THREE.MeshStandardMaterial({
-      color: PALETTE.blue,
+      color: PALETTE.accent,
       roughness: 0.65,
       metalness: 0.05
     }),

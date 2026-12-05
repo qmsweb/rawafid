@@ -11,7 +11,7 @@ export class MuseumUI {
     this.onNext = options.onNext;
     this.onPrev = options.onPrev;
     this.onSelect = options.onSelect;
-    this.onToggleFree = options.onToggleFree;
+    this.onRecenter = options.onRecenter;
     this.onEnter = options.onEnter;
     this.entered = false;
     this.panelOpen = false;
@@ -29,12 +29,14 @@ export class MuseumUI {
       prev: document.getElementById("tour-prev"),
       next: document.getElementById("tour-next"),
       currentName: document.getElementById("station-current"),
-      free: document.getElementById("tour-free"),
+      recenter: document.getElementById("tour-recenter"),
       panel: document.getElementById("side-panel"),
       panelTitle: document.getElementById("panel-title"),
       panelBody: document.getElementById("panel-body"),
       panelClose: document.getElementById("panel-close"),
-      topbar: document.getElementById("topbar")
+      topbar: document.getElementById("topbar"),
+      stationCard: document.querySelector(".station-card"),
+      scene: document.getElementById("scene")
     };
 
     this._buildDots();
@@ -63,12 +65,20 @@ export class MuseumUI {
   _bind() {
     this.el.prev?.addEventListener("click", () => this.onPrev?.());
     this.el.next?.addEventListener("click", () => this.onNext?.());
-    this.el.free?.addEventListener("click", () => this.onToggleFree?.());
+    this.el.recenter?.addEventListener("click", () => this.onRecenter?.());
     this.el.enter?.addEventListener("click", () => {
       this.enter();
       this.onEnter?.();
     });
     this.el.panelClose?.addEventListener("click", () => this.closePanel());
+    // M10: إخفاء بطاقة المحطة عند أول سحب على المشهد
+    this.el.scene?.addEventListener("pointerdown", () => this._hideStationCard(), {
+      once: false
+    });
+  }
+
+  _hideStationCard() {
+    this.el.stationCard?.classList.add("is-hidden");
   }
 
   setProgress(ratio, label) {
@@ -115,6 +125,13 @@ export class MuseumUI {
     if (this.el.next) this.el.next.disabled = index >= this.stations.length - 1;
 
     if (this.el.currentName) this.el.currentName.textContent = station.title;
+
+    // M10: إظهار البطاقة ثم إخفاؤها بعد 6 ثوانٍ (للجوال)
+    this.el.stationCard?.classList.remove("is-hidden");
+    if (window.matchMedia("(max-width: 700px)").matches) {
+      window.clearTimeout(this._cardTimer);
+      this._cardTimer = window.setTimeout(() => this._hideStationCard(), 6000);
+    }
   }
 
   openPanel(data) {
@@ -273,13 +290,6 @@ export class MuseumUI {
     this.panelOpen = false;
     this.el.panel?.classList.remove("is-open");
     this.el.panel?.setAttribute("aria-hidden", "true");
-  }
-
-  setFree(enabled) {
-    if (!this.el.free) return;
-    this.el.free.classList.toggle("is-active", enabled);
-    this.el.free.setAttribute("aria-pressed", enabled ? "true" : "false");
-    this.el.free.textContent = enabled ? "إنهاء التجول" : "تجول حر";
   }
 
   setQuality(quality) {

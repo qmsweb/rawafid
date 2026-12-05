@@ -4,26 +4,33 @@
    مشتقّة بمزج رمادي محايد فقط. الأبعاد والإحداثيات من SPEC §4.
    ============================================================ */
 
+/* M10: هوية الصفحة (حبر/ورق/طين) — بلا تدرجات ولا ظلال */
 export const PALETTE = {
-  carbon: "#000000",
-  paper: "#ffffff",
-  skyWash: "#dceeff",
-  concrete: "#cccccc",
-  mist: "#e9e9e9",
-  blue: "#4da2ff",
-  mint: "#55db9c",
-  lavender: "#e9ccff",
-  ember: "#fb4903",
-  sun: "#ffd731",
-  violet: "#5c4ade",
+  ink: "#14110D",
+  inkDeep: "#1B1712",
+  inkSoft: "#221C16",
+  paper: "#F7F2E8",
+  text: "#EFE7D9",
+  accent: "#C2653F",
+  line: "rgba(247,242,232,0.18)",
 
-  // ظلال محايدة مشتقّة من paper/concrete/mist
-  wall: "#f2f0ec",
-  wallShade: "#e1e1e1",
-  ceiling: "#efece7",
-  floor: "#e8e5df",
-  plinth: "#dedede",
-  inkSoft: "#202020"
+  // أسماء قديمة مبقاة كأسماء مستعارة لتجنّب كسر المراجع
+  carbon: "#14110D",
+  skyWash: "#F7F2E8",
+  concrete: "#221C16",
+  mist: "#221C16",
+  blue: "#C2653F",
+  mint: "#C2653F",
+  lavender: "#C2653F",
+  ember: "#C2653F",
+  sun: "#C2653F",
+  violet: "#C2653F",
+
+  wall: "#1B1712",
+  wallShade: "#221C16",
+  ceiling: "#14110D",
+  floor: "#241E18",
+  plinth: "#221C16"
 };
 
 /* سمك الجدار 0.4 م، وفتحة القوس 4.2 م ارتفاعًا و3.2 م عرضًا */
@@ -51,8 +58,8 @@ export const HALLS = [
     z: [18, 30],
     width: 16,
     height: 11,
-    accent: PALETTE.skyWash,
-    accent2: PALETTE.blue
+    accent: PALETTE.accent,
+    accent2: PALETTE.accent
   },
   {
     id: "method",
@@ -107,7 +114,7 @@ export const HALLS = [
     z: [-54, -44],
     width: 11,
     height: 7,
-    accent: PALETTE.carbon,
+    accent: PALETTE.accent,
     dark: true
   },
   {
@@ -127,7 +134,7 @@ export const HALLS = [
     z: [-68, -60],
     width: 12,
     height: 10,
-    accent: PALETTE.skyWash
+    accent: PALETTE.accent
   }
 ];
 
@@ -140,8 +147,9 @@ export const STATIONS = [
     hero: "hall-atrium-hero",
     fill: 0.62,
     look: -1,
-    pos: [0, 1.65, 21.2],
-    target: [0, 2.1, 29.0]
+    fixed: true,
+    pos: [0, 1.65, 21.8],
+    target: [0, 3.6, 29.6]
   },
   {
     id: "method",
@@ -231,9 +239,8 @@ export const CAMERA = {
   far: 220,
   eye: 1.65,
   duration: 2.4,
-  maxYaw: Math.PI / 3, // ±60°
-  maxPitch: (25 * Math.PI) / 180, // ±25°
-  walkSpeed: 2.6,
+  maxYaw: (35 * Math.PI) / 180, // ±35°
+  maxPitch: (12 * Math.PI) / 180, // ±12°
   sensitivity: 0.0028
 };
 

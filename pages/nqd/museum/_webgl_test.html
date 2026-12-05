@@ -1,7 +1,0 @@
-<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#111}canvas{display:block}</style>
-<canvas id=c width=600 height=300></canvas><script>
-const gl=document.getElementById('c').getContext('webgl2');
-let msg='no webgl';
-if(gl){msg='webgl2 OK: '+gl.getParameter(gl.VERSION);gl.clearColor(0.1,0.4,0.8,1);gl.clear(gl.COLOR_BUFFER_BIT);}
-window.__msg=msg;document.title=msg;
-</script>
