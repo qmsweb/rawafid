@@ -1,15 +1,5 @@
 [
   {
-    "id": "419A1P",
-    "title": "معاذ والسلحفاة",
-    "logo": "",
-    "bg": "/images/movies/419A1P-back-640.webp",
-    "bgSrcset": "/images/movies/419A1P-back-640.webp 640w",
-    "desc": "قصة معاذ وصديقه سالم والسلحفاة سيما.",
-    "type": "قصة",
-    "link": "/video/419A1P"
-  },
-  {
     "id": "ameen",
     "title": "الأمين على الكلمة",
     "logo": "/images/movies/ameen-logo-512.webp",
