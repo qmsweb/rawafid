@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>معاذ والسلحفاة | روافد الوثائقي</title>
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/assets/css/design-system.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="icon" href="/images/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/assets/doc/documentary.css"><meta property="og:title" content="معاذ والسلحفاة | روافد الوثائقي">
+  <meta property="og:description" content="قصة معاذ وصديقه سالم والسلحفاة سيما.">
+  <meta property="og:image" content="https://rawafid.jassim.one/images/cover.png">
+  <meta property="og:url" content="https://rawafid.jassim.one/video/419A1P">
+  <meta property="og:type" content="website">
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem('rawafed-theme');
+      document.documentElement.setAttribute('data-theme', ['light', 'dark'].includes(savedTheme) ? savedTheme : 'light');
+    })();
+  </script>
+  
+
+
+
+
+<link rel="canonical" href="https://rawafid.jassim.one/video/419A1P">
+<meta name="robots" content="index, follow">
+
+
+<meta name="description" content="قصة معاذ وصديقه سالم والسلحفاة سيما.">
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://rawafid.jassim.one/#organization",
+  "name": "منصة روافد",
+  "url": "https://rawafid.jassim.one/",
+  "logo": {
+    "@type": "ImageObject",
+    "url": "https://rawafid.jassim.one/images/rawafid-1.png"
+  },
+  "description": "منصة روافد التعليمية",
+  "inLanguage": "ar"
+}
+</script>
+
+
+
+
+
+
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://rawafid.jassim.one/" },
+    { "@type": "ListItem", "position": 2, "name": "معاذ والسلحفاة | روافد الوثائقي", "item": "https://rawafid.jassim.one/video/419A1P" }
+  ]
+}
+</script>
+
+</head>
+<body class="documentary-body">
+  <!-- === مكون التحميل الموحد (يغطي المحتوى فقط ويبقي الترويسة مرئية) === -->
+<style>
+  #rawafid-loading-overlay {
+    position: fixed;
+    top: var(--nav-height, 70px);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: var(--rawafid-surface, #ffffff);
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+
+  #rawafid-loading-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .rawafid-loader-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--rawafid-border, #ccd1e0);
+    border-top-color: var(--rawafid-primary, #1a2ac6);
+    border-radius: 50%;
+    animation: rawafid-spin 0.75s linear infinite;
+  }
+
+  .rawafid-loader-text {
+    font-family: var(--font-body, "IBM Plex Sans Arabic", system-ui, sans-serif);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--rawafid-text-muted, #666666);
+  }
+
+  .rawafid-loader-dots {
+    display: inline-flex;
+    gap: 4px;
+    direction: ltr;
+    margin-inline-start: 4px;
+  }
+
+  .rawafid-loader-dots span {
+    width: 5px;
+    height: 5px;
+    background: var(--rawafid-primary, #1a2ac6);
+    border-radius: 50%;
+    animation: rawafid-dot-pulse 1.2s ease-in-out infinite;
+  }
+
+  .rawafid-loader-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .rawafid-loader-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes rawafid-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes rawafid-dot-pulse {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  @media (max-width: 768px) {
+    #rawafid-loading-overlay {
+      top: var(--nav-height, 60px);
+    }
+  }
+</style>
+
+<div id="rawafid-loading-overlay" role="status" aria-live="polite" aria-label="جاري التحميل">
+  <div class="rawafid-loader-spinner"></div>
+  <div class="rawafid-loader-text">
+    جاري التحميل
+    <span class="rawafid-loader-dots">
+      <span></span><span></span><span></span>
+    </span>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var overlay = document.getElementById('rawafid-loading-overlay');
+
+    var hidden = false;        /* هل الشاشة مخفية بالفعل */
+    var pinned = false;        /* بعد إظهارها يدوياً: تخفى فقط بطلب صريح */
+    var loadDone = (document.readyState === 'complete');
+    var pendingFetches = 0;    /* عدد عمليات جلب البيانات الجارية */
+
+    function forceHide() {
+      hidden = true;
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    /* الإخفاء لا يتم إلا بعد اكتمال حدث load وانتهاء كل عمليات الجلب الجارية */
+    function tryHide() {
+      if (!hidden && !pinned && loadDone && pendingFetches <= 0) forceHide();
+    }
+
+    window.rawafidHideLoader = function () {
+      pinned = false;
+      tryHide();
+    };
+
+    window.rawafidShowLoader = function () {
+      pinned = true;
+      hidden = false;
+      if (overlay) overlay.classList.remove('hidden');
+    };
+
+    if (!loadDone) {
+      window.addEventListener('load', function () {
+        loadDone = true;
+        tryHide();
+      });
+    }
+
+    /* تتبع طلبات fetch الصادرة من الصفحة: تبقى شاشة التحميل ظاهرة حتى تنتهي آخر عملية جلب بيانات */
+    if (typeof window.fetch === 'function') {
+      var originalFetch = window.fetch;
+      window.fetch = function () {
+        var request;
+        pendingFetches += 1;
+        try {
+          request = originalFetch.apply(this, arguments);
+        } catch (err) {
+          pendingFetches -= 1;
+          tryHide();
+          throw err;
+        }
+        if (request && typeof request.then === 'function') {
+          request.then(release, release);
+        } else {
+          release();
+        }
+        return request;
+
+        function release() {
+          pendingFetches -= 1;
+          tryHide();
+        }
+      };
+    }
+
+    /* أمان: إخفاء شاشة التحميل إلزامياً بعد 6 ثوانٍ حتى لو فشل أي سكربت */
+    setTimeout(forceHide, 6000);
+
+    /* إخفاء فوري عند التنقل ذهاباً/إياباً من ذاكرة المتصفح */
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) forceHide();
+    });
+  })();
+</script>
+
+  <header class="site-header">
+  <nav class="navbar" aria-label="التنقل الرئيسي">
+    <a href="/" class="logo" aria-label="روافد - الصفحة الرئيسية">
+      <img src="/images/Rawafid-white.png" alt="شعار روافد" class="logo-light" width="120" height="36" loading="eager">
+    </a>
+
+    <div class="nav-overlay" id="nav-overlay" aria-hidden="true"></div>
+
+    <ul class="nav-links" id="nav-links">
+      <li><a href="/">الرئيسة</a></li>
+      <li><a href="/blog">المدونة</a></li>
+      <li><a href="/tools">الأدوات</a></li>
+      <li><a href="/doc">الأفلام</a></li>
+      <li><a href="/contact">تواصل معنا</a></li>
+      <li><a href="/about">عن روافد</a></li>
+      <li>
+        <button class="theme-toggle-mobile" id="theme-toggle-mobile" aria-label="تبديل المظهر">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="2" x2="12" y2="4"></line>
+            <line x1="12" y1="20" x2="12" y2="22"></line>
+            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+            <line x1="2" y1="12" x2="4" y2="12"></line>
+            <line x1="20" y1="12" x2="22" y2="12"></line>
+            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+          </svg>
+          <span>المظهر</span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="nav-actions">
+      <a href="/search" class="icon-btn search-btn" aria-label="بحث" title="بحث">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </a>
+
+      <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="تبديل المظهر" title="تبديل المظهر">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <line x1="12" y1="2" x2="12" y2="4"></line>
+          <line x1="12" y1="20" x2="12" y2="22"></line>
+          <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+          <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+          <line x1="2" y1="12" x2="4" y2="12"></line>
+          <line x1="20" y1="12" x2="22" y2="12"></line>
+          <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+          <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+        </svg>
+      </button>
+
+      <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="القائمة">
+        <svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+  <main id="main-content-area" class="documentary-main">
+    <style>
+  .video-page .video-frame {
+    aspect-ratio: 16 / 9;
+    contain: layout paint;
+  }
+
+  .video-page .video-stage,
+  .video-page .movie-info-card,
+  .video-page .button,
+  .video-page .button:hover {
+    box-shadow: none;
+  }
+
+  .video-page .video-frame video {
+    object-fit: contain;
+  }
+
+  @media (orientation: landscape) and (max-height: 600px) {
+    .video-page {
+      padding-top: 14px;
+    }
+
+    .video-page .video-breadcrumb {
+      margin-bottom: 10px;
+    }
+
+    .video-page .video-stage {
+      width: min(100%, calc(177.7778vh - 215.5556px));
+      width: min(100%, calc(177.7778dvh - 215.5556px));
+      margin-inline: auto;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .video-page {
+      width: min(1180px, calc(100% - 60px));
+      margin-inline: auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+      grid-template-areas:
+        "breadcrumb breadcrumb"
+        "video info";
+      align-items: start;
+      gap: 26px;
+      padding-top: 28px;
+    }
+
+    .video-page .video-breadcrumb {
+      grid-area: breadcrumb;
+      justify-self: start;
+      width: fit-content;
+      margin-bottom: 0;
+    }
+
+    .video-page .video-stage {
+      grid-area: video;
+    }
+
+    .video-page .movie-info-card {
+      grid-area: info;
+      margin-top: 0;
+      grid-template-columns: 1fr;
+      align-content: start;
+      gap: 16px;
+      padding: 20px;
+    }
+
+    .video-page .movie-logo-frame {
+      min-height: 100px;
+      padding: 12px;
+    }
+
+    .video-page .movie-info-logo {
+      max-height: 74px;
+    }
+
+    .video-page .video-error {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<section
+  class="video-page"
+  data-movies-url="/assets/doc/movies.json"
+  data-movie-id="419A1P"
+  data-video-url="/video/419A1P"
+>
+  <a class="video-breadcrumb" href="/doc">
+    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+    العودة إلى الأفلام
+  </a>
+
+  <div class="video-stage" id="video-stage">
+    <div class="video-frame">
+      <div class="player-loading" id="player-loading" aria-label="جارٍ تحميل المشغل">
+        <span aria-hidden="true"></span>
+      </div>
+      <video id="native-player" controls playsinline preload="metadata" hidden></video>
+      <iframe
+        id="ok-player"
+        title="مشغل الفيلم"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowfullscreen
+        loading="eager"
+        referrerpolicy="strict-origin-when-cross-origin"
+        hidden
+      ></iframe>
+    </div>
+  </div>
+
+  <section class="movie-info-card" id="movie-info" aria-labelledby="movie-title" hidden>
+    <div class="movie-logo-frame">
+      <img class="movie-info-logo" id="movie-logo" alt="شعار الفيلم">
+    </div>
+    <div class="movie-copy">
+      <p class="movie-eyebrow">
+        <i class="fas fa-circle-play" aria-hidden="true"></i>
+التفاصيل
+      </p>
+      <h1 class="movie-title" id="movie-title"></h1>
+      <p class="movie-description" id="movie-description"></p>
+      <div class="video-actions">
+        <button class="button" id="share-button" type="button">
+          <i class="fas fa-share-nodes" id="share-button-icon" aria-hidden="true"></i>
+          <span id="share-button-text">مشاركة الفيلم</span>
+        </button>
+        <span class="share-status" id="share-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="video-error" id="video-error" role="alert" hidden>
+    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+    <h1 id="video-error-title">تعذر عرض الفيلم</h1>
+    <p id="video-error-message">الفيلم المطلوب غير متاح حاليًا.</p>
+    <a class="button" href="/doc">
+      <i class="fas fa-film" aria-hidden="true"></i>
+      العودة إلى الأفلام
+    </a>
+  </section>
+</section>
+
+<script>
+  (() => {
+    const root = document.querySelector('.video-page');
+    if (!root) return;
+
+    const playerFrame = document.getElementById('video-stage');
+    const playerLoading = document.getElementById('player-loading');
+    const okPlayer = document.getElementById('ok-player');
+    const nativePlayer = document.getElementById('native-player');
+    const movieInfo = document.getElementById('movie-info');
+    const movieLogo = document.getElementById('movie-logo');
+    const movieTitle = document.getElementById('movie-title');
+    const movieDescription = document.getElementById('movie-description');
+    const shareButton = document.getElementById('share-button');
+    const shareButtonIcon = document.getElementById('share-button-icon');
+    const shareButtonText = document.getElementById('share-button-text');
+    const shareDefaultLabel = shareButtonText.textContent;
+    const shareStatus = document.getElementById('share-status');
+    const errorState = document.getElementById('video-error');
+    const errorTitle = document.getElementById('video-error-title');
+    const errorMessage = document.getElementById('video-error-message');
+    const movieId = root.dataset.movieId || new URLSearchParams(window.location.search).get('id') || '';
+    let shareResetTimer;
+
+    const hideLoader = () => {
+      if (typeof rawafidHideLoader === 'function') {
+        rawafidHideLoader();
+      } else {
+        document.getElementById('rawafid-loading-overlay')?.classList.add('hidden');
+      }
+    };
+
+    const loadJson = async (url) => {
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error('Invalid data');
+      return data;
+    };
+
+    const updateMeta = (selector, content) => {
+      document.querySelector(selector)?.setAttribute('content', content);
+    };
+
+    const getOkVideoId = (value) => {
+      if (!value) return '';
+      try {
+        const url = new URL(value, window.location.origin);
+        const hostname = url.hostname.toLowerCase();
+        if (hostname !== 'ok.ru' && !hostname.endsWith('.ok.ru')) return '';
+        const match = url.pathname.match(/^\/(?:video|videoembed)\/(\d+)(?:\/|$)/);
+        return match ? match[1] : '';
+      } catch (error) {
+        return '';
+      }
+    };
+
+    const getOkEmbedUrl = (movie) => {
+      const videoId = getOkVideoId(movie['embed-url']) || getOkVideoId(movie['source-url']);
+      return videoId ? `https://ok.ru/videoembed/${videoId}` : '';
+    };
+
+    const configurePlayer = (movie) => {
+      const embedUrl = getOkEmbedUrl(movie);
+      if (embedUrl) {
+        okPlayer.title = `مشغل ${movie.title || 'الفيلم'}`;
+        okPlayer.addEventListener('load', () => {
+          playerLoading.hidden = true;
+        }, { once: true });
+        okPlayer.src = embedUrl;
+        okPlayer.hidden = false;
+        nativePlayer.hidden = true;
+        window.setTimeout(() => {
+          playerLoading.hidden = true;
+        }, 1500);
+        return;
+      }
+
+      if (movie.url) {
+        nativePlayer.poster = movie.bg || '';
+        nativePlayer.src = movie.url;
+        nativePlayer.addEventListener('loadedmetadata', () => {
+          playerLoading.hidden = true;
+        }, { once: true });
+        nativePlayer.hidden = false;
+        okPlayer.hidden = true;
+        window.setTimeout(() => {
+          playerLoading.hidden = true;
+        }, 2500);
+        return;
+      }
+
+      throw new Error('Unsupported video source');
+    };
+
+    const copyText = async (text) => {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('Copy failed');
+    };
+
+    const resetShareButton = () => {
+      shareButtonIcon.className = 'fas fa-share-nodes';
+      shareButtonText.textContent = shareDefaultLabel;
+    };
+
+    const showShareSuccess = (message) => {
+      window.clearTimeout(shareResetTimer);
+      shareStatus.textContent = '';
+      shareButtonIcon.className = 'fas fa-check';
+      shareButtonText.textContent = message;
+      shareResetTimer = window.setTimeout(resetShareButton, 3000);
+    };
+
+    const showShareError = (message) => {
+      window.clearTimeout(shareResetTimer);
+      resetShareButton();
+      shareStatus.textContent = message;
+      shareResetTimer = window.setTimeout(() => {
+        shareStatus.textContent = '';
+      }, 3000);
+    };
+
+    const shareMovie = async (movie) => {
+      const url = new URL(root.dataset.videoUrl || window.location.href, window.location.origin);
+      url.search = '';
+      url.hash = '';
+      const shareData = {
+        title: movie.title,
+        text: movie.desc,
+        url: url.href
+      };
+
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+          showShareSuccess('تمت المشاركة.');
+          return;
+        }
+        await copyText(url.href);
+        showShareSuccess('تم نسخ الرابط.');
+      } catch (error) {
+        if (error.name !== 'AbortError') showShareError('تعذرت المشاركة. حاول نسخ الرابط من المتصفح.');
+      }
+    };
+
+    const showError = (message) => {
+      playerFrame.hidden = true;
+      movieInfo.hidden = true;
+      errorTitle.textContent = 'تعذر عرض الفيلم';
+      errorMessage.textContent = message;
+      errorState.hidden = false;
+    };
+
+    loadJson(root.dataset.moviesUrl).then((movies) => {
+      const movie = movies.find((item) => item.id === movieId);
+      if (!movie) {
+        showError('الفيلم المطلوب غير موجود في قائمة الأفلام.');
+        return;
+      }
+
+      configurePlayer(movie);
+      if (movie.logo) {
+        movieLogo.src = movie.logo;
+        movieLogo.alt = `شعار ${movie.title || ''}`;
+      } else {
+        movieLogo.closest('.movie-logo-frame').hidden = true;
+      }
+      movieTitle.textContent = movie.title || 'فيلم بلا عنوان';
+      movieDescription.textContent = movie.desc || '';
+      const pageTitle = `${movie.title || 'فيلم'} | روافد الوثائقي`;
+      const pageDescription = movie.desc || '';
+      document.title = pageTitle;
+      updateMeta('meta[name="description"]', pageDescription);
+      updateMeta('meta[property="og:title"]', pageTitle);
+      updateMeta('meta[property="og:description"]', pageDescription);
+
+      shareButton.addEventListener('click', () => shareMovie(movie));
+      movieInfo.hidden = false;
+    }).catch((error) => {
+      console.error('تعذر تحميل بيانات الفيلم:', error);
+      showError('حدث خطأ أثناء تحميل بيانات الفيلم. حاول تحديث الصفحة.');
+    }).finally(hideLoader);
+  })();
+</script>
+
+  </main>
+  <style>
+  html:not([data-theme="dark"]) .footer-dev-logo,
+  html[data-theme="light"] .footer-dev-logo {
+    filter: brightness(0) saturate(100%);
+  }
+</style>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+
+      <div class="footer-col">
+        <img src="/images/rawafid-blue.png" alt="شعار روافد" class="footer-logo" width="100" height="27" style="width: 100px;" loading="lazy">
+        <p class="footer-desc">منصة تعليمية مجانية لطلبة اللغة العربية بجامعة الشرقية، حائزة على جائزة أفضل مشروع بحثي عن كلية الآداب والعلوم الإنسانية لعام 2026.</p>
+      </div>
+
+      <nav class="footer-col" aria-label="روابط سريعة">
+        <h3 class="footer-col-title">روابط سريعة</h3>
+        <a href="/">الرئيسة</a>
+        <a href="/blog">المدونة</a>
+        <a href="/doc">الأفلام</a>
+        <a href="/tools">الأدوات</a>
+        <a href="/search">البحث</a>
+      </nav>
+
+      <div class="footer-col">
+        <h3 class="footer-col-title">عن المنصة</h3>
+        <a href="/about">عن روافد</a>
+        <a href="/contact">تواصل معنا</a>
+        <a href="https://whatsapp.com/channel/0029VbBp4c9FMqrbKcP1Fq2m" class="whatsapp-btn" target="_blank" rel="noopener" aria-label="انضم لقناتنا على واتساب">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.463 1.065 2.876 1.213 3.074.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
+          </svg>
+          <span>انضم لقناتنا</span>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; <span id="footer-year">2026</span> روافد · جميع الحقوق محفوظة</span>
+      <span class="footer-dev">
+        تطوير
+        <img src="/images/jassim-logo.png" alt="شعار جاسم الفارسي" class="footer-dev-logo" width="91" height="26" loading="lazy">
+      </span>
+    </div>
+  </div>
+</footer>
+<script>
+  document.getElementById('footer-year').textContent = new Date().getFullYear();
+</script>
+
+  <script src="/assets/js/theme.js" defer></script>
+
+</body>
+</html>

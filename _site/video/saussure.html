@@ -618,8 +618,12 @@
       }
 
       configurePlayer(movie);
-      movieLogo.src = movie.logo || '';
-      movieLogo.alt = `شعار ${movie.title || ''}`;
+      if (movie.logo) {
+        movieLogo.src = movie.logo;
+        movieLogo.alt = `شعار ${movie.title || ''}`;
+      } else {
+        movieLogo.closest('.movie-logo-frame').hidden = true;
+      }
       movieTitle.textContent = movie.title || 'فيلم بلا عنوان';
       movieDescription.textContent = movie.desc || '';
       const pageTitle = `${movie.title || 'فيلم'} | روافد الوثائقي`;
