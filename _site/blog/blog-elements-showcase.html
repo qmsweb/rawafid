@@ -957,7 +957,8 @@
 
 .page-content .demo-toc { background: var(--rawafid-bg); border: 1px solid var(--rawafid-border); border-radius: var(--radius-md); padding: var(--space-md) var(--space-lg); margin: var(--space-lg) 0; }
 .page-content .demo-toc strong { display: block; margin-bottom: var(--space-sm); }
-.page-content .demo-toc ol { margin: 0; }
+.page-content .demo-toc ol { margin: 0; columns: 2; column-gap: var(--space-xl); line-height: 1.8; }
+@media (max-width: 640px) { .page-content .demo-toc ol { columns: 1; } }
 </style>
 
 <div class="demo-badges">
