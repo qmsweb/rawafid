@@ -8,4 +8,8 @@ Disallow: /404
 Disallow: /links/
 Disallow: /c/
 
+
+# تطبيقات داخلية لا تُفهرس
+Disallow: /apps/
+
 Sitemap: https://rawafid.jassim.one/sitemap.xml
