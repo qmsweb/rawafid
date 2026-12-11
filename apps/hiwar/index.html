@@ -165,7 +165,7 @@ const QUESTIONS = [
 
 const ROUND_RULE = { "الجولة 1 · صنف الموقف":"", "الجولة 2 · صحيح أم خطأ؟":"", "الجولة 3 · الكلمة ومعناها":"" };
 
-const state = { mode:"teams", i:0, turn:0, scores:[0,0], answered:false, timeLeft:0, timerId:null };
+const state = { mode:"solo", i:0, turn:0, scores:[0,0], answered:false, timeLeft:0, timerId:null };
 const els = {
   stage: document.getElementById('stage'),
   scoreA: document.getElementById('scoreA'),
@@ -189,7 +189,7 @@ function scoreRender(){
 
 function startScreen(){
   clearTimer();
-  state.i=0; state.turn=0; state.scores=[0,0]; state.mode='teams'; state.answered=false;
+  state.i=0; state.turn=0; state.scores=[0,0]; state.mode='solo'; state.answered=false;
   scoreRender();
   els.stage.innerHTML = `
     <div class="hero">
@@ -198,8 +198,8 @@ function startScreen(){
       <p>8 أسئلة في ثلاث جولات: صنف الموقف، وصحيح أم خطأ، والكلمة ومعناها.
          كل إجابة صحيحة <b>20 نقطة</b>، ولديك <b>25 ثانية</b> لكل سؤال.</p>
       <div class="modes">
-        <button class="mode sel" data-mode="teams"><b>فريقان</b><span>الفريقان يتناوبان على السؤال</span></button>
-        <button class="mode" data-mode="solo"><b>تحد فردي</b><span>طالب واحد، نقاط متتابعة</span></button>
+        <button class="mode sel" data-mode="solo"><b>فردي</b><span>طالب واحد، نقاط متتابعة</span></button>
+        <button class="mode" data-mode="teams"><b>فريقان</b><span>الفريقان يتناوبان على السؤال</span></button>
       </div>
       <div class="row"><button class="btn" id="startBtn">ابدأ اللعبة</button>
         <span class="sub" style="margin:0">اختر الجواب باللمس على الشاشة</span></div>
