@@ -277,9 +277,9 @@ function endScreen(){
   const a=state.scores[0], b=state.scores[1];
   const solo = state.mode!=='teams';
   let head, detail;
-  if(solo){ head=`مجموعك: ${a} نقطة`; detail=`من أصل ${QUESTIONS.length*20} نقطة`; }
-  else if(a===b){ head='تعادل!'; detail=`${a} نقطة لكل فريق`; }
-  else { head = `الفريق ${a>b?'الأول':'الثاني'} يفوز`; detail=`${Math.max(a,b)} مقابل ${Math.min(a,b)} نقطة`; }
+  if(solo){ head='مجموعك'; detail=`من أصل ${QUESTIONS.length*20} نقطة`; }
+  else if(a===b){ head='تعادل!'; detail='نقطة لكل فريق'; }
+  else { head = `الفريق ${a>b?'الأول':'الثاني'} يفوز`; detail=`مقابل ${Math.min(a,b)} نقطة`; }
   els.stage.innerHTML = `
     <div class="hero">
       <div class="kicker">انتهت اللعبة</div>
