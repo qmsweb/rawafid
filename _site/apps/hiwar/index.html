@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>لا تقاطعني! — لعبة صفية</title>
+<title>لعبة تفاعلية</title>
 <link rel="stylesheet" href="../../fonts/fonts.css">
 <style>
   :root{
@@ -125,11 +125,6 @@
   <header class="bar">
     <div class="brand">
       <img src="../../images/rawafid-blue.png" alt="روافد" onerror="this.style.display='none'">
-      <div class="sep"></div>
-      <div>
-        <h1>لا تقاطعني!</h1>
-        <small>لعبة صفية — تداخل في الحديث… لا تقاطعه</small>
-      </div>
     </div>
     <div class="scores">
       <div class="team a" id="teamA"><span class="dot"></span> <span id="lblA">الفريق الأول</span> <span class="val" id="scoreA">0</span></div>
@@ -138,7 +133,7 @@
   </header>
 
   <main class="stage" id="stage" aria-live="polite"></main>
-  <footer>اللغة العربية — الصف الثامن · الوحدة الأولى: مهاراتي في القراءة</footer>
+  <footer>روافد ©️ 2026</footer>
 </div>
 
 <script>
@@ -165,7 +160,7 @@ const QUESTIONS = [
 
 const ROUND_RULE = { "الجولة 1 · صنف الموقف":"", "الجولة 2 · صحيح أم خطأ؟":"", "الجولة 3 · الكلمة ومعناها":"" };
 
-const state = { mode:"teams", i:0, turn:0, scores:[0,0], answered:false, timeLeft:0, timerId:null };
+const state = { mode:"solo", i:0, turn:0, scores:[0,0], answered:false, timeLeft:0, timerId:null };
 const els = {
   stage: document.getElementById('stage'),
   scoreA: document.getElementById('scoreA'),
@@ -189,17 +184,16 @@ function scoreRender(){
 
 function startScreen(){
   clearTimer();
-  state.i=0; state.turn=0; state.scores=[0,0]; state.mode='teams'; state.answered=false;
+  state.i=0; state.turn=0; state.scores=[0,0]; state.mode='solo'; state.answered=false;
   scoreRender();
   els.stage.innerHTML = `
     <div class="hero">
-      <div class="kicker">لعبة صفية تفاعلية · روافد</div>
-      <h2>لا تقاطعني!<br><span style="color:var(--muted);font-size:.55em">من يحسن الإنصات… يكسب</span></h2>
+      <div class="kicker">لعبة تفاعلية</div>
       <p>8 أسئلة في ثلاث جولات: صنف الموقف، وصحيح أم خطأ، والكلمة ومعناها.
          كل إجابة صحيحة <b>20 نقطة</b>، ولديك <b>25 ثانية</b> لكل سؤال.</p>
       <div class="modes">
-        <button class="mode sel" data-mode="teams"><b>فريقان</b><span>الفريقان يتناوبان على السؤال</span></button>
-        <button class="mode" data-mode="solo"><b>تحد فردي</b><span>طالب واحد، نقاط متتابعة</span></button>
+        <button class="mode sel" data-mode="solo"><b>فردي</b><span>طالب واحد، نقاط متتابعة</span></button>
+        <button class="mode" data-mode="teams"><b>فريقان</b><span>الفريقان يتناوبان على السؤال</span></button>
       </div>
       <div class="row"><button class="btn" id="startBtn">ابدأ اللعبة</button>
         <span class="sub" style="margin:0">اختر الجواب باللمس على الشاشة</span></div>
@@ -277,9 +271,9 @@ function endScreen(){
   const a=state.scores[0], b=state.scores[1];
   const solo = state.mode!=='teams';
   let head, detail;
-  if(solo){ head=`مجموعك: ${a} نقطة`; detail=`من أصل ${QUESTIONS.length*20} نقطة`; }
-  else if(a===b){ head='تعادل!'; detail=`${a} نقطة لكل فريق`; }
-  else { head = `الفريق ${a>b?'الأول':'الثاني'} يفوز`; detail=`${Math.max(a,b)} مقابل ${Math.min(a,b)} نقطة`; }
+  if(solo){ head='مجموعك'; detail=`من أصل ${QUESTIONS.length*20} نقطة`; }
+  else if(a===b){ head='تعادل!'; detail='نقطة لكل فريق'; }
+  else { head = `الفريق ${a>b?'الأول':'الثاني'} يفوز`; detail=`مقابل ${Math.min(a,b)} نقطة`; }
   els.stage.innerHTML = `
     <div class="hero">
       <div class="kicker">انتهت اللعبة</div>
