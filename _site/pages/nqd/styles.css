@@ -937,10 +937,10 @@ video:focus-visible {
 
 .nqd-ring__card img {
   width: 100%;
-  height: 112px;
+  height: 124px;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% 0%;
   border-bottom: 1px solid var(--nqd-line-ink);
 }
 
@@ -950,21 +950,6 @@ video:focus-visible {
   flex-direction: column;
   justify-content: center;
   padding: 10px 11px;
-}
-
-.nqd-ring__mono {
-  position: absolute;
-  top: 7px;
-  inset-inline-start: 7px;
-  padding: 1px 6px;
-  background: var(--nqd-paper);
-  border: 1px solid var(--nqd-line-ink-strong);
-  border-radius: 3px;
-  font-family: var(--font-serif);
-  font-size: 0.6rem;
-  font-weight: 900;
-  line-height: 1.7;
-  color: var(--nqd-ink-deep);
 }
 
 .nqd-ring__country {
@@ -2862,7 +2847,7 @@ video:focus-visible {
   }
 
   .nqd-ring__card img {
-    height: 128px;
+    height: 140px;
   }
 
   .nqd-ring__body {
