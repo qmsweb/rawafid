@@ -200,7 +200,7 @@
       if (prismCaption) {
         prismCaption.textContent = prismCaption.textContent.replace(
           "اسحب للدوران",
-          "استخدم الزرّين للدوران"
+          "استخدم الزرين للدوران"
         );
       }
     }

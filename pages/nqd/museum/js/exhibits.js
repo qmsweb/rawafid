@@ -124,7 +124,7 @@ function makeAtriumTitleTexture(title) {
 
   ctx.font = `400 48px ${FONT_SANS}`;
   ctx.fillStyle = "rgba(20,17,13,0.6)";
-  ctx.fillText("سحب للدوران · ← → للتنقل", W / 2, H * 0.44 + 72 * 1.7 + 48 * 1.9);
+  ctx.fillText("اسحب للدوران · ← → للتنقل", W / 2, H * 0.44 + 72 * 1.7 + 48 * 1.9);
 
   // الحدّ الحبري داخل النسيج
   ctx.strokeStyle = "#14110D";
@@ -1421,7 +1421,7 @@ export function buildLab(scene, materials, content) {
   const result = evalData.result || "";
 
   const kioskSpecs = [
-    { x: -1.25, num: "08", title: "المختبر — صنّف الدليل", kind: "lab" },
+    { x: -1.25, num: "08", title: "المختبر — صنف الدليل", kind: "lab" },
     { x: 1.25, num: "06", title: "التقويم — اختبر فهمك", kind: "quiz" }
   ];
   kioskSpecs.forEach((spec) => {
@@ -1537,7 +1537,7 @@ function makeExitPosterTexture(conclusion, references) {
   ctx.font = `700 28px ${FONT_SANS}`;
   ctx.fillText("مختبر النقد الأدبي", W / 2, y);
   y += 28 * 1.6;
-  ctx.fillText("شكرًا لزيارتكم", W / 2, y);
+  ctx.fillText("شكرا لزيارتكم", W / 2, y);
   y += 28 * 1.6;
 
   // عمودان صغيران للمراجع (أول 8) بخط 30px

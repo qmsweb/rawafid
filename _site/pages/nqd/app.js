@@ -550,7 +550,7 @@
         var choices = document.createElement("div");
         choices.className = "nqd-lab-card__choices";
         choices.setAttribute("role", "group");
-        choices.setAttribute("aria-label", "صنّف البطاقة: " + card.text);
+        choices.setAttribute("aria-label", "صنف البطاقة: " + card.text);
 
         state.categories.forEach(function (category) {
           var button = document.createElement("button");
@@ -739,12 +739,12 @@
 
     function resultMessage(score, total) {
       if (score === total) {
-        return "فهم متين لثلاثية تين، ولحدود المنهج التاريخي أيضًا.";
+        return "فهم متين لثلاثية تين، ولحدود المنهج التاريخي أيضا.";
       }
       if (score >= Math.ceil(total * 0.6)) {
         return "أساس جيد. راجع مواضع الخطأ، ثم أعد الاختبار لتثبيت الفروق بين العرق والبيئة والزمان.";
       }
-      return "عُد إلى قسم المفاهيم، ثم إلى مختبر التحليل؛ فالتصنيف العملي يثبّت الفروق بين العوامل الثلاثة.";
+      return "عد إلى قسم المفاهيم، ثم إلى مختبر التحليل؛ فالتصنيف العملي يثبت الفروق بين العوامل الثلاثة.";
     }
 
     function renderQuestion() {

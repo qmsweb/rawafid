@@ -155,7 +155,7 @@ export class MuseumUI {
   openInteractive(type, content) {
     if (!this.el.panel) return;
     const title =
-      type === "lab" ? "المختبر — صنّف الدليل" : "التقويم — اختبر فهمك";
+      type === "lab" ? "المختبر — صنف الدليل" : "التقويم — اختبر فهمك";
     if (this.el.panelTitle) this.el.panelTitle.textContent = title;
     if (this.el.panelBody) {
       this.el.panelBody.innerHTML = "";

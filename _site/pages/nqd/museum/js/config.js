@@ -154,7 +154,7 @@ export const STATIONS = [
   {
     id: "method",
     title: "قاعة المنهج",
-    line: "لا يُقرأ النصُّ معزولًا عن العالم الذي أنتجَه.",
+    line: "لا يقرأ النص معزولا عن العالم الذي أنتجه.",
     hero: "hall-method-hero",
     fill: 0.62,
     look: 1,
@@ -164,7 +164,7 @@ export const STATIONS = [
   {
     id: "pioneers",
     title: "قاعة الرواد",
-    line: "من وضع القاعدة إلى مدّها إلى العربية.",
+    line: "من التأسيس الغربي إلى الامتداد العربي.",
     hero: "hall-pioneers-hero",
     fill: 0.62,
     look: 1,
@@ -184,7 +184,7 @@ export const STATIONS = [
   {
     id: "application",
     title: "قاعة التطبيق",
-    line: "«الأيام»: سيرةٌ تقرأ عصرها.",
+    line: "«الأيام»: سيرة تقرأ عصرها.",
     hero: "hall-application-hero",
     fill: 0.62,
     look: 1,
@@ -194,7 +194,7 @@ export const STATIONS = [
   {
     id: "verse",
     title: "قاعة النص",
-    line: "بيتٌ واحد يُقرأ بثلاثية تين.",
+    line: "بيت واحد يقرأ بثلاثية تين.",
     hero: "hall-verse-hero",
     fill: 0.68,
     look: 1,
@@ -214,7 +214,7 @@ export const STATIONS = [
   {
     id: "lab",
     title: "المختبر والتقويم",
-    line: "صنّف الدليل، واختبر فهمك.",
+    line: "صنف الدليل، واختبر فهمك.",
     hero: "hall-lab-hero",
     fill: 0.62,
     look: 1,
@@ -224,7 +224,7 @@ export const STATIONS = [
   {
     id: "exit",
     title: "المخرج",
-    line: "النصُّ لا يشرح نفسَه بنفسِه.",
+    line: "النص لا يشرح نفسه بنفسه.",
     hero: "hall-exit-hero",
     fill: 0.66,
     look: 1,

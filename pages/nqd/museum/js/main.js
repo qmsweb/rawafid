@@ -420,7 +420,7 @@ async function boot() {
   try {
     content = await loadContent();
   } catch (error) {
-    console.warn("[museum] تعذّر تحميل المحتوى، سيُستخدم نص افتراضي.", error);
+    console.warn("[museum] تعذر تحميل المحتوى، سيستخدم نص افتراضي.", error);
   }
 
   state.quality = detectQuality(state.forcedQuality);
@@ -654,7 +654,7 @@ window.addEventListener("keydown", (event) => {
 
 boot().catch((error) => {
   console.warn("[museum] فشل تهيئة المشهد.", error);
-  showFallback("تعذّر تشغيل المشهد ثلاثي الأبعاد على هذا الجهاز.");
+  showFallback("تعذر تشغيل المشهد ثلاثي الأبعاد على هذا الجهاز.");
 });
 
 window.addEventListener("beforeunload", () => {
