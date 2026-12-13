@@ -149,18 +149,13 @@ const QUESTIONS = [
    why:"هذا ما تشير إليه المراجع، وقد عرضه النص في فقرته الأولى."},
   {round:"الجولة 2 · صحيح أم خطأ؟", prompt:"مقاطعة الحديث تزيد المتحدث وضوحا وتعينه على التركيز.", options:["صحيح","خطأ"], answer:1,
    why:"العكس؛ المقاطعة تشتت المتحدث، وتحول بينك وبين معرفة المزيد مما يريد قوله."},
-  {round:"الجولة 2 · صحيح أم خطأ؟", prompt:"تغيير موضوع الحديث أثناء كلام الآخر يوحي بأنك متعال وغير مهتم به.", options:["صحيح","خطأ"], answer:0,
-   why:"النص صريح: قطع تسلسل أفكار الشخص أو الحياد إلى موضوع مغاير يوحي بالتعالي وعدم الاهتمام."},
-
   {round:"الجولة 3 · الكلمة ومعناها", prompt:"ما معنى (فجة) في: مقاطعة فجة؟", options:["مفاجئة حادة بلا تهذيب","قصيرة جدا","مبهجة ومحمودة","متكررة"], answer:0,
    why:"الفجة هنا: المباغتة الجافة الخالية من التهذيب والمراعاة."},
-  {round:"الجولة 3 · الكلمة ومعناها", prompt:"ما معنى (مغاير)؟", options:["مختلف","قريب","غامض","مهم"], answer:0,
-   why:"(موضوع مغاير) أي مختلف عن موضوع الحديث الأصل."}
 ];
 
 const ROUND_RULE = { "الجولة 1 · صنف الموقف":"", "الجولة 2 · صحيح أم خطأ؟":"", "الجولة 3 · الكلمة ومعناها":"" };
 
-const state = { mode:"solo", i:0, turn:0, scores:[0,0], answered:false, timeLeft:0, timerId:null };
+const state = { mode:"teams", i:0, turn:0, scores:[0,0], answered:false, timeLeft:0, timerId:null };
 const els = {
   stage: document.getElementById('stage'),
   scoreA: document.getElementById('scoreA'),
@@ -184,16 +179,16 @@ function scoreRender(){
 
 function startScreen(){
   clearTimer();
-  state.i=0; state.turn=0; state.scores=[0,0]; state.mode='solo'; state.answered=false;
+  state.i=0; state.turn=0; state.scores=[0,0]; state.mode='teams'; state.answered=false;
   scoreRender();
   els.stage.innerHTML = `
     <div class="hero">
       <div class="kicker">لعبة تفاعلية</div>
-      <p>8 أسئلة في ثلاث جولات: صنف الموقف، وصحيح أم خطأ، والكلمة ومعناها.
+      <p>6 أسئلة في ثلاث جولات: صنف الموقف، وصحيح أم خطأ، والكلمة ومعناها.
          كل إجابة صحيحة <b>20 نقطة</b>، ولديك <b>25 ثانية</b> لكل سؤال.</p>
       <div class="modes">
-        <button class="mode sel" data-mode="solo"><b>فردي</b><span>طالب واحد، نقاط متتابعة</span></button>
-        <button class="mode" data-mode="teams"><b>فريقان</b><span>الفريقان يتناوبان على السؤال</span></button>
+        <button class="mode sel" data-mode="teams"><b>فريقان</b><span>الفريقان يتناوبان على السؤال</span></button>
+        <button class="mode" data-mode="solo"><b>فردي</b><span>طالب واحد، نقاط متتابعة</span></button>
       </div>
       <div class="row"><button class="btn" id="startBtn">ابدأ اللعبة</button>
         <span class="sub" style="margin:0">اختر الجواب باللمس على الشاشة</span></div>
