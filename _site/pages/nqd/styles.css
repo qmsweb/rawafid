@@ -1235,6 +1235,13 @@ video:focus-visible {
   transform: rotate(0deg) translateY(-6px);
 }
 
+/* على الشاشات الضيقة تبقى ميلان البطاقات، وتتّسع المسافة كيلا تتلامس حدودها */
+@media (max-width: 899px) {
+  .nqd-station > .nqd-shell > .nqd-bundle .nqd-bundle__deck {
+    gap: 20px;
+  }
+}
+
 .nqd-bundle__num {
   font-family: var(--font-serif);
   font-size: 0.64rem;
@@ -3017,6 +3024,29 @@ video:focus-visible {
     padding: 0;
   }
 
+  /* ملصق اقتباس يملأ عمود 340px رأسيًا وأفقيًا */
+  .nqd-station > .nqd-shell > .nqd-stage--app .nqd-taha--quote {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-height: 340px;
+    padding: 28px 22px;
+    text-align: center;
+  }
+
+  .nqd-station > .nqd-shell > .nqd-stage--app .nqd-taha--quote h3 {
+    font-size: 1.3rem;
+    line-height: 1.7;
+  }
+
+  /* سطر المصدر: فاصل واضح أسفل الملصق */
+  .nqd-station > .nqd-shell > .nqd-stage--app .nqd-taha--quote .nqd-taha__meta {
+    margin-top: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--nqd-line-ink-strong);
+  }
+
   .nqd-station > .nqd-shell > .nqd-stage--app .nqd-taha img {
     grid-column: 1;
     grid-row: 1;
@@ -3035,8 +3065,18 @@ video:focus-visible {
     align-self: stretch;
   }
 
-  .nqd-station > .nqd-shell > .nqd-stage--app .nqd-bundle__deck {
-    grid-template-columns: minmax(0, 1fr);
+  /* الرزمة الآن شقيق للمسرح: ثلاثة أعمدة بعرض الحاوية، بلا ميل يتراكب */
+  .nqd-station > .nqd-shell > .nqd-bundle {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .nqd-station > .nqd-shell > .nqd-bundle .nqd-bundle__deck {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nqd-station > .nqd-shell > .nqd-bundle .nqd-bundle__card {
+    transform: none;
   }
 
   .nqd-flips {
@@ -3499,4 +3539,37 @@ video:focus-visible {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------
+   بطاقة اقتباس التطبيق · مقاسات النص الشعري المختصر
+   (بلا position:absolute — لا تراكب بين البطاقات)
+   ------------------------------------------------------------ */
+.nqd-taha--quote {
+  display: block;
+  overflow: visible; /* لا نقصّ سطر المصدر في العمود الضيق */
+  padding: 20px 18px;
+}
+
+@media (min-width: 900px) {
+  .nqd-stage--app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nqd-stage--app .nqd-taha--quote {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.nqd-stage--verse-sm {
+  padding-block: 20px;
+}
+
+.nqd-stage--verse-sm .nqd-verse__line {
+  font-size: clamp(1.1rem, 3.2vw, 1.6rem);
+  line-height: 1.95;
+}
+
+.nqd-stage--verse-sm .nqd-verse__kicker {
+  margin-bottom: 10px;
 }
