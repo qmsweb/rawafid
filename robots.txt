@@ -8,6 +8,8 @@ Disallow: /404
 Disallow: /links/
 Disallow: /c/
 
+# لوحة تحكم ابن فارس — خاصة وغير مفهرسة
+Disallow: /admin
 
 # تطبيقات داخلية لا تُفهرس
 Disallow: /apps/
