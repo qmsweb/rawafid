@@ -8,6 +8,9 @@ Disallow: /404
 Disallow: /links/
 Disallow: /c/
 
+# اختبارات ابن فارس المشتركة — روابط خاصة لا تُفهرس
+Disallow: /quiz
+
 # لوحة تحكم ابن فارس — خاصة وغير مفهرسة
 Disallow: /admin
 
