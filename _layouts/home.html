@@ -515,7 +515,7 @@
       color: var(--ifp-on);
       text-decoration: none;
       overflow: hidden;
-      animation: ifp-card-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: ifp-card-in 1s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     [data-theme="dark"] .if-promo {
@@ -539,7 +539,7 @@
       font-size: clamp(1rem, 1.9vw, 1.4rem);
       font-weight: 600;
       line-height: 1.5;
-      animation: ifp-text-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+      animation: ifp-text-in 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
     }
 
     .if-promo-name {
@@ -547,7 +547,7 @@
       font-weight: 800;
       letter-spacing: 0.3px;
       line-height: 1.25;
-      animation: ifp-text-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
+      animation: ifp-text-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.62s both;
     }
 
     .if-promo-img {
@@ -557,7 +557,7 @@
       height: auto;
       align-self: flex-end;
       margin-bottom: -30px;
-      animation: ifp-img-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+      animation: ifp-img-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
     }
 
     @keyframes ifp-card-in {
@@ -634,7 +634,7 @@
 
         <!-- شريط ابن فارس: روافد تقدم خدمة الذكاء الاصطناعي -->
         <a class="if-promo" href="{{ '/ibn-faris/' | relative_url }}" data-if-open aria-haspopup="dialog" aria-label="تعرّف على خدمة ابن فارس، روافد تقدم خدمة الذكاء الاصطناعي ابن فارس">
-          <img class="if-promo-img" src="{{ '/images/ibnfaris-banner.png' | relative_url }}" alt="ابن فارس: خدمة الذكاء الاصطناعي من روافد" width="1000" height="1000" loading="lazy" decoding="async">
+          <img class="if-promo-img" src="{{ '/images/ibnfaris-banner.png' | relative_url }}" alt="ابن فارس: خدمة الذكاء الاصطناعي من روافد" width="1000" height="1000" decoding="async" fetchpriority="high">
           <span class="if-promo-text">
             <span class="if-promo-sub">روافد تقدّم خدمة الذكاء الاصطناعي</span>
             <span class="if-promo-name">ابن فارس</span>
