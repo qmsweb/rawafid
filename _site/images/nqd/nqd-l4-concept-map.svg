@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="خريطة مفاهيم مناهج النقد السياقي">
+  <rect width="1200" height="675" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a2ac6"/>
+    </marker>
+  </defs>
+  <text x="1156" y="42" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7090">النقد الحديث • الدرس الرابع</text>
+  <text x="1156" y="86" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="32" font-weight="800" fill="#14209e">مناهج النقد السياقي: خريطة المفهوم</text>
+  <rect x="1078" y="100" width="78" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="44" y="652" text-anchor="start" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" fill="#8a90ad">روافد • الدرس الرابع</text>
+  <rect x="468" y="250" width="264" height="88" rx="18" fill="#1a2ac6" stroke="#1a2ac6" stroke-width="1.6"/>
+  <text x="600.0" y="290" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="23" font-weight="800" fill="#ffffff">النقد السياقي</text>
+  <rect x="40" y="128" width="360" height="132" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="220.0" y="168" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">التعريف</text>
+  <text x="220.0" y="198" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">المؤثرات الخارجية المحيطة بالنص</text>
+  <text x="220.0" y="220" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">تاريخية • نفسية • اجتماعية</text>
+  <text x="220.0" y="242" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">«استعمال منظم» لتقنيات غير أدبية</text>
+  <rect x="800" y="128" width="360" height="132" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="980.0" y="168" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">النشأة</text>
+  <text x="980.0" y="198" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">القرن التاسع عشر وبدايات العشرين</text>
+  <text x="980.0" y="220" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">ردّ فعل على النقد الانطباعي</text>
+  <text x="980.0" y="242" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">استفادة من الثورة العلمية</text>
+  <rect x="40" y="320" width="360" height="132" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="220.0" y="360" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">الأسس الفلسفية</text>
+  <text x="220.0" y="390" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">التجريبية • الوضعية • التحليل النفسي</text>
+  <text x="220.0" y="412" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">الماركسية • الوجودية</text>
+  <text x="220.0" y="434" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#1f2333">الأنثروبولوجيا والتطورية</text>
+  <rect x="800" y="320" width="360" height="132" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="980.0" y="360" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">الاتجاهات الكبرى</text>
+  <text x="980.0" y="390" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">المنهج التاريخي</text>
+  <text x="980.0" y="413" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">المنهج الاجتماعي</text>
+  <text x="980.0" y="436" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">المنهج النفسي</text>
+  <line x1="404" y1="194" x2="464" y2="280" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <line x1="796" y1="194" x2="738" y2="280" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <line x1="404" y1="386" x2="464" y2="310" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <line x1="796" y1="386" x2="738" y2="310" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="40" y="486" width="1120" height="132" rx="20" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="1128" y="524" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="18" font-weight="800" fill="#14209e">صورة النص عند الناقد السياقي</text>
+  <text x="1128" y="562" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#1f2333">عينة مخبرية • تنظيم ثقافي اجتماعي • نتيجة لأسباب غير أدبية • شكل ومحتوى • وثيقة وسجل</text>
+  <text x="1128" y="596" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#6b7090">السؤال المركزي: ما الذي أحاط بالنص فأعطاه معناه؟</text>
+</svg>

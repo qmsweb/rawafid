@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="خريطة مفاهيم النقد الأدبي الحديث">
+  <rect width="1200" height="675" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a2ac6"/>
+    </marker>
+  </defs>
+  <text x="1156" y="42" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7090">النقد الحديث • الدرس الأول</text>
+  <text x="1156" y="86" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="32" font-weight="800" fill="#14209e">النقد الأدبي الحديث: خريطة الدرس</text>
+  <rect x="1078" y="100" width="78" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="44" y="652" text-anchor="start" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" fill="#8a90ad">روافد • الدرس الأول</text>
+  <rect x="466" y="328" width="268" height="96" rx="18" fill="#1a2ac6" stroke="#1a2ac6" stroke-width="1.6"/>
+  <text x="600.0" y="368" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="23" font-weight="800" fill="#ffffff">النقد الأدبي الحديث</text>
+  <rect x="36" y="126" width="322" height="140" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <rect x="312" y="144" width="30" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="197.0" y="166" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">المفهوم</text>
+  <text x="197.0" y="196" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">فرع معرفي لفهم النصوص</text>
+  <text x="197.0" y="219" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">الكشف عن المعاني والمدلولات</text>
+  <text x="197.0" y="242" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">مرآة ثقافية للقيم</text>
+  <line x1="460" y1="360" x2="364" y2="196" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="36" y="282" width="322" height="140" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <rect x="312" y="300" width="30" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="197.0" y="322" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">المدارس</text>
+  <text x="197.0" y="352" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">كلاسيكية: الحبكة والشخصيات</text>
+  <text x="197.0" y="375" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">حداثية: النقد الجديد</text>
+  <text x="197.0" y="398" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">سياقية: ثقافي ونسوي وبيئي</text>
+  <line x1="460" y1="360" x2="364" y2="352" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="36" y="468" width="322" height="140" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <rect x="312" y="486" width="30" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="197.0" y="508" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">العلاقة بالنص</text>
+  <text x="197.0" y="538" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">تفاعل تبادلي</text>
+  <text x="197.0" y="561" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">استجلاء المعاني الخفية</text>
+  <text x="197.0" y="584" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">مركزية السياق التاريخي</text>
+  <line x1="460" y1="360" x2="364" y2="538" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="842" y="126" width="322" height="140" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <rect x="1118" y="144" width="30" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="1003.0" y="166" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">النشأة</text>
+  <text x="1003.0" y="196" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">استجابة لنزعة تقييم الفن</text>
+  <text x="1003.0" y="219" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">من الحكم إلى المنهج</text>
+  <text x="1003.0" y="242" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">تعدد المناهج والمقاربات</text>
+  <line x1="740" y1="376" x2="838" y2="196" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="842" y="282" width="322" height="140" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <rect x="1118" y="300" width="30" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="1003.0" y="322" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">نظرية التلقي</text>
+  <text x="1003.0" y="352" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">القارئ منتج للمعنى</text>
+  <text x="1003.0" y="375" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">أفق التوقعات</text>
+  <text x="1003.0" y="398" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">سيرورة تأويلية مستمرة</text>
+  <line x1="740" y1="376" x2="838" y2="352" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="842" y="468" width="322" height="140" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <rect x="1118" y="486" width="30" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="1003.0" y="508" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">الأهمية</text>
+  <text x="1003.0" y="538" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">وعي نقدي لدى القراء</text>
+  <text x="1003.0" y="561" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">فهم التحولات الثقافية</text>
+  <text x="1003.0" y="584" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">أداة متعددة التخصصات</text>
+  <line x1="740" y1="376" x2="838" y2="538" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+</svg>

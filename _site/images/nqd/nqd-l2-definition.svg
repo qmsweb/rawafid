@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="مفهوم النقد الأدبي وتطور تعريفه">
+  <rect width="1200" height="675" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a2ac6"/>
+    </marker>
+  </defs>
+  <text x="1156" y="42" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7090">النقد الحديث • الدرس الثاني</text>
+  <text x="1156" y="86" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="32" font-weight="800" fill="#14209e">مفهوم النقد: من دلالة اللفظ إلى تعريف شامل</text>
+  <rect x="1078" y="100" width="78" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="44" y="652" text-anchor="start" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" fill="#8a90ad">روافد • الدرس الثاني</text>
+  <rect x="824" y="128" width="340" height="176" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="994.0" y="168" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">الدلالة اللغوية</text>
+  <text x="994.0" y="198" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">تمييز الدراهم وإخراج الزيف</text>
+  <text x="994.0" y="221" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">لدغ الحية • قبض الثمن</text>
+  <text x="994.0" y="244" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">الشايب: الأول أقرب للنقد</text>
+  <line x1="820" y1="216" x2="762" y2="216" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="410" y="128" width="344" height="176" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="582.0" y="168" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">الدلالة الاصطلاحية</text>
+  <text x="582.0" y="198" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">أحمد الشايب:</text>
+  <text x="582.0" y="221" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">«تقدير النص الأدبي تقديرًا صحيحًا،</text>
+  <text x="582.0" y="244" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">وبيان قيمته ودرجته الأدبية»</text>
+  <line x1="406" y1="216" x2="388" y2="216" stroke="#1a2ac6" stroke-width="3" marker-end="url(#ah)"/>
+  <rect x="36" y="128" width="338" height="176" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="205" y="168" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">الدلالات الثلاث</text>
+  <rect x="66" y="190" width="278" height="28" rx="14" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.2"/>
+  <text x="205" y="210" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#1a2ac6">١  التقدير</text>
+  <rect x="66" y="226" width="278" height="28" rx="14" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.2"/>
+  <text x="205" y="246" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#1a2ac6">٢  الصحة والمنهجية</text>
+  <rect x="66" y="262" width="278" height="28" rx="14" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.2"/>
+  <text x="205" y="282" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#1a2ac6">٣  تحديد الدرجة</text>
+  <rect x="824" y="336" width="340" height="122" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="994.0" y="376" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="19" font-weight="800" fill="#14209e">ميزة الدقة</text>
+  <text x="994.0" y="403" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">اشتراط الصحة يستبعد</text>
+  <text x="994.0" y="426" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">الأحكام الانطباعية</text>
+  <rect x="410" y="336" width="344" height="122" rx="18" fill="#eff1ff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="582.0" y="376" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="19" font-weight="800" fill="#14209e">مأخذ الشمول</text>
+  <text x="582.0" y="403" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">التركيز على التقويم</text>
+  <text x="582.0" y="426" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#1f2333">وإغفال الدراسة والفهم والموازنة</text>
+  <rect x="36" y="488" width="1128" height="132" rx="20" fill="#1a2ac6"/>
+  <rect x="1080" y="510" width="56" height="6" rx="3" fill="#ffcc00"/>
+  <text x="1136" y="546" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">التعريف الشامل المقترح</text>
+  <text x="1136" y="578" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#e8ebff">عملية منهجية: دراسة النص وتحليله وفهمه وتفسيره وموازنته في ضوء القواعد الفنية والخصائص الجمالية،</text>
+  <text x="1136" y="604" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#e8ebff">من أجل تقدير قيمته الفنية وتحديد درجته في سلم الإبداع.</text>
+</svg>

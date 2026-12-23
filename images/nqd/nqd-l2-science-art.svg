@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="قضية علمية النقد وفنيته">
+  <rect width="1200" height="675" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a2ac6"/>
+    </marker>
+  </defs>
+  <text x="1156" y="42" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="600" fill="#6b7090">النقد الحديث • الدرس الثاني</text>
+  <text x="1156" y="86" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="32" font-weight="800" fill="#14209e">علمية النقد وفنيته: ثلاثة مواقف</text>
+  <rect x="1078" y="100" width="78" height="5" rx="2.5" fill="#ffcc00"/>
+  <text x="44" y="652" text-anchor="start" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="13" fill="#8a90ad">روافد • الدرس الثاني</text>
+  <rect x="816" y="140" width="336" height="332" rx="20" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="984" y="188" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">١ النزعة الذاتية</text>
+  <rect x="926" y="204" width="116" height="28" rx="14" fill="#eff1ff"/>
+  <text x="984" y="224" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#14209e">النقد فن</text>
+  <text x="984" y="278" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">اختلاف الأذواق وتقلّبها</text>
+  <text x="984" y="314" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">تغيّر ذوق الفرد الواحد</text>
+  <text x="984" y="350" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">عصيان الأدب على الإحصاء</text>
+  <text x="984" y="386" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">ارتباطه بالشخصية والعبقرية</text>
+  <rect x="432" y="140" width="336" height="332" rx="20" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <text x="600" y="188" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">٢ النزعة الموضوعية</text>
+  <rect x="542" y="204" width="116" height="28" rx="14" fill="#eff1ff"/>
+  <text x="600" y="224" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#14209e">النقد علم</text>
+  <text x="600" y="278" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">تجنّب الفوضى والباطل</text>
+  <text x="600" y="314" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">مقاييس للجمال</text>
+  <text x="600" y="350" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">الإجماع على عظمة المبدعين</text>
+  <text x="600" y="386" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">أصول عامة للأنواع الأدبية</text>
+  <rect x="48" y="140" width="336" height="332" rx="20" fill="#eff1ff" stroke="#1a2ac6" stroke-width="2.4"/>
+  <text x="216" y="188" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="21" font-weight="800" fill="#14209e">٣ موقف الشايب</text>
+  <rect x="158" y="204" width="116" height="28" rx="14" fill="#ffcc00"/>
+  <text x="216" y="224" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" font-weight="700" fill="#14209e">توفيق متوازن</text>
+  <text x="216" y="278" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">علم في المنهج والأدوات</text>
+  <text x="216" y="314" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">فن في الذوق والتذوق</text>
+  <text x="216" y="350" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">قواعد مرنة لا صارمة</text>
+  <text x="216" y="386" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15.5" font-weight="500" fill="#1f2333">دقة في التحليل ومتعة في القراءة</text>
+  <rect x="300" y="505" width="600" height="112" rx="24" fill="#14209e"/>
+  <text x="600" y="552" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="19" font-weight="800" fill="#ffffff">موقف متزن: النقد علم من حيث المنهج، وفن من حيث الذوق</text>
+  <text x="600" y="588" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="15" font-weight="500" fill="#dfe3ff">قواعد نقدية مرنة للاسترشاد لا قوانين صارمة</text>
+</svg>

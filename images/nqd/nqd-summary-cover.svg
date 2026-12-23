@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="غلاف ملخص الدروس الأربعة الأولى في النقد الحديث">
+  <rect width="1200" height="675" fill="#ffffff"/>
+  <rect width="1200" height="675" fill="#eff1ff"/>
+  <circle cx="1120" cy="40" r="230" fill="#ffffff" opacity="0.55"/>
+  <circle cx="90" cy="640" r="200" fill="#ffffff" opacity="0.55"/>
+  <text x="1156" y="86" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="22" font-weight="700" fill="#6b7090">روافد • النقد الحديث (ARAB417)</text>
+  <text x="1156" y="164" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="54" font-weight="800" fill="#14209e">ملخص شامل</text>
+  <text x="1156" y="228" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="30" font-weight="600" fill="#1f2333">للدروس الأربعة الأولى في النقد الحديث</text>
+  <rect x="1078" y="252" width="78" height="6" rx="3" fill="#ffcc00"/>
+  <rect x="60" y="310" width="1080" height="64" rx="18" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <circle cx="1085" cy="342" r="22" fill="#1a2ac6"/>
+  <text x="1085" y="351" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">١</text>
+  <text x="1048" y="352" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="24" font-weight="800" fill="#14209e">النقد الأدبي الحديث</text>
+  <text x="430" y="350" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="500" fill="#6b7090">المفهوم • المدارس • الأهمية</text>
+  <rect x="60" y="388" width="1080" height="64" rx="18" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <circle cx="1085" cy="420" r="22" fill="#1a2ac6"/>
+  <text x="1085" y="429" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">٢</text>
+  <text x="1048" y="430" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="24" font-weight="800" fill="#14209e">المفهوم والقواعد والقضايا</text>
+  <text x="430" y="428" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="500" fill="#6b7090">التعريف • الفلسفة والعلم • الأجناس</text>
+  <rect x="60" y="466" width="1080" height="64" rx="18" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <circle cx="1085" cy="498" r="22" fill="#1a2ac6"/>
+  <text x="1085" y="507" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">٣</text>
+  <text x="1048" y="508" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="24" font-weight="800" fill="#14209e">النقد الانطباعي (التأثري)</text>
+  <text x="430" y="506" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="500" fill="#6b7090">المفهوم • النشأة • الأعلام</text>
+  <rect x="60" y="544" width="1080" height="64" rx="18" fill="#ffffff" stroke="#d9dcf0" stroke-width="1.6"/>
+  <circle cx="1085" cy="576" r="22" fill="#1a2ac6"/>
+  <text x="1085" y="585" text-anchor="middle" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff">٤</text>
+  <text x="1048" y="586" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="24" font-weight="800" fill="#14209e">مناهج النقد السياقي</text>
+  <text x="430" y="584" text-anchor="end" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="16" font-weight="500" fill="#6b7090">المفهوم • الأسس • الاتجاهات</text>
+  <text x="60" y="650" text-anchor="start" font-family="Tajawal, 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif" font-size="14" fill="#8a90ad">ثمانية مخططات توضيحية • جداول مقارنة • خلاصات وأسئلة مراجعة</text>
+</svg>
