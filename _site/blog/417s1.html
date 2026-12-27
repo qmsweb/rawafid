@@ -382,14 +382,15 @@
     }
 
     .page-content .mindmap .markmap {
-      --markmap-text-color: var(--rawafid-text);
-      --markmap-circle-open-bg: var(--rawafid-surface);
-      --markmap-code-bg: var(--rawafid-bg);
-      --markmap-code-color: var(--rawafid-text);
-      --markmap-highlight-bg: var(--rawafid-accent);
-      --markmap-font: 400 15px/1.5 var(--font-body);
-      --markmap-a-color: var(--rawafid-primary);
-      --markmap-a-hover-color: var(--rawafid-primary-dark);
+      --mm-text: var(--rawafid-text);
+      --mm-bg: var(--rawafid-surface);
+      --mm-toggle-bg: var(--rawafid-surface);
+      --mm-link: var(--rawafid-primary);
+      --mm-code-bg: var(--rawafid-bg);
+      --mm-code-text: var(--rawafid-text);
+      --mm-mark-bg: var(--rawafid-accent);
+      --mm-checkbox: var(--rawafid-primary);
+      --mm-note-dot: var(--rawafid-text-muted);
     }
 
     .mindmap-toolbar {
@@ -442,11 +443,6 @@
       margin: 0 auto;
       font-family: var(--font-body);
       touch-action: none;
-    }
-
-    .page-content .mindmap .markmap-foreign > div {
-      direction: rtl;
-      text-align: right;
     }
 
     .page-content .mindmap-error {
@@ -2201,9 +2197,7 @@
     })();
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.18.12/dist/browser/index.iife.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/markmap-view@0.18.12/dist/browser/index.js"></script>
+  <script src="/assets/js/markmap-bundle.min.js"></script>
 
   <script>
     /* تحويل كتل markmap في الماركداون إلى خرائط ذهنية متوافقة مع الثيم */
@@ -2216,14 +2210,16 @@
       var blocks = content.querySelectorAll('[class*="language-markmap"]');
       if (!blocks.length) return;
 
-      var lib = window.markmap;
-      if (!lib || typeof lib.Transformer !== 'function' || typeof lib.Markmap !== 'function') {
+      var api = window.RawafidMarkmap;
+      if (!api || typeof api.parse !== 'function' || typeof api.Markmap !== 'function' || typeof api.resolveViewOptions !== 'function') {
         content.querySelectorAll('.mindmap-pending').forEach(function (w) { w.classList.remove('mindmap-pending'); });
         return;
       }
 
       var SVG_NS = 'http://www.w3.org/2000/svg';
-      var transformer = new lib.Transformer();
+      var parse = api.parse;
+      var Markmap = api.Markmap;
+      var resolveViewOptions = api.resolveViewOptions;
       var instances = [];
       var renderToken = 0;
 
@@ -2288,26 +2284,102 @@
         ];
       }
 
-      function buildOptions(frontmatter) {
-        var custom = (frontmatter && frontmatter.markmap) || {};
-        var json = {
-          color: buildPalette(),
-          colorFreezeLevel: 2,
-          duration: 300,
-          maxWidth: 340,
-          initialExpandLevel: -1,
-          spacingHorizontal: 90,
-          spacingVertical: 10,
-          paddingX: 8,
-          lineWidth: 2,
-          zoom: true,
-          pan: true
-        };
+      /* ترجمة أسماء خيارات markmap القديمة إلى خيارات الجيل الجديد */
+      var OPTION_ALIASES = {
+        colorFreezeLevel: 'colorDepth',
+        initialExpandLevel: 'foldLevel',
+        maxWidth: 'wrapWidth'
+      };
+
+      var KNOWN_OPTIONS = {
+        layout: true,
+        theme: true,
+        colorScheme: true,
+        color: true,
+        colorDepth: true,
+        direction: true,
+        foldLevel: true,
+        wrapWidth: true,
+        levelGap: true,
+        siblingGap: true,
+        zoom: true,
+        pan: true,
+        fitPadding: true,
+        fitMaxScale: true,
+        minScale: true,
+        maxScale: true,
+        duration: true,
+        highlight: true
+      };
+
+      var DEFAULT_OPTIONS = {
+        layout: 'org-chart',
+        theme: 'classic',
+        colorDepth: 2,
+        duration: 300,
+        zoom: true,
+        pan: true,
+        direction: 'rtl',
+        wrapWidth: 340,
+        levelGap: 64,
+        siblingGap: 10
+      };
+
+      /* أقل نسبة fit مقبولة للقراءة؛ إن كانت أقل نطوي الخريطة تلقائيًا */
+      var READABLE_FIT_SCALE = 0.55;
+
+      function normalizeCustomOptions(custom) {
+        var out = {};
+        if (!custom || typeof custom !== 'object' || Array.isArray(custom)) return out;
         Object.keys(custom).forEach(function (key) {
           var value = custom[key];
-          if (value !== undefined && value !== null) json[key] = value;
+          if (value === undefined || value === null) return;
+          var mapped = OPTION_ALIASES[key] || key;
+          if (!Object.prototype.hasOwnProperty.call(KNOWN_OPTIONS, mapped)) return;
+          out[mapped] = value;
         });
-        return lib.deriveOptions(json);
+        return out;
+      }
+
+      function hasExplicitFoldLevel(frontmatter) {
+        var custom = normalizeCustomOptions(frontmatter && frontmatter.markmap);
+        return Object.prototype.hasOwnProperty.call(custom, 'foldLevel');
+      }
+
+      function buildOptions(frontmatter, autoFoldLevel) {
+        var custom = normalizeCustomOptions(frontmatter && frontmatter.markmap);
+        var input = {};
+        Object.keys(DEFAULT_OPTIONS).forEach(function (key) { input[key] = DEFAULT_OPTIONS[key]; });
+        input.colorScheme = isDarkMode() ? 'dark' : 'light';
+        input.color = buildPalette();
+
+        /* مستوى الطيّ التلقائي يُطبّق فقط إن لم يحدده frontmatter صراحة */
+        if (autoFoldLevel != null && !Object.prototype.hasOwnProperty.call(custom, 'foldLevel')) {
+          input.foldLevel = autoFoldLevel;
+        }
+
+        Object.keys(custom).forEach(function (key) { input[key] = custom[key]; });
+
+        var resolved = resolveViewOptions({}, input);
+        var options = resolved.options;
+        if (resolved.warnings && resolved.warnings.length && window.console && console.warn) {
+          console.warn('Markmap options warnings:', resolved.warnings);
+        }
+        if (!options.layout) {
+          options.layout = resolveViewOptions({}, { layout: DEFAULT_OPTIONS.layout }).options.layout;
+        }
+
+        /* استعمال خط الموقع لقياس النصوص ورسمها داخل الخريطة */
+        if (options.theme) {
+          var theme = Object.assign({}, options.theme);
+          theme.font = Object.assign({}, theme.font || {}, {
+            family: cssVar('--font-body', '"IBM Plex Sans Arabic", "Thmanyah Sans", sans-serif'),
+            size: 15,
+            lineHeight: 22
+          });
+          options.theme = theme;
+        }
+        return options;
       }
 
       function convertBlocks() {
@@ -2355,48 +2427,104 @@
         if (window.console && console.error) console.error('Markmap render error:', err);
       }
 
-      function loadAssets(features) {
-        var keys = Object.keys(features || {});
-        if (!keys.length || typeof transformer.getAssets !== 'function') return;
-        var assets = transformer.getAssets(keys);
-        if (!assets) return;
-        if (assets.styles) lib.loadCSS(assets.styles);
-        if (assets.scripts) lib.loadJS(assets.scripts, { getMarkmap: function () { return lib; } });
+      /* رسم تجريبي فعلي دون fit لقياس اتساع المحتوى الحقيقي */
+      function renderTrial(item, root, options) {
+        if (item.mm) {
+          try { item.mm.destroy(); } catch (err) {}
+          item.mm = null;
+        }
+        while (item.svg.firstChild) item.svg.removeChild(item.svg.firstChild);
+        var mm = new Markmap(item.svg, options);
+        mm.setTree(root);
+        item.mm = mm;
+        return mm;
+      }
+
+      /* نفس معادلة fit() في Markmap: نسبة التصغير المطلوبة لعرض المحتوى كاملًا */
+      function measureFitScale(mm) {
+        try {
+          var result = mm && mm.result;
+          var bounds = result && result.bounds;
+          var el = mm && mm.element;
+          if (!bounds || !el || !bounds.width || !bounds.height) return 1;
+          var rect = el.getBoundingClientRect();
+          if (!rect || !rect.width || !rect.height) return 1;
+          var opts = mm.options || {};
+          var padding = typeof opts.fitPadding === 'number' ? opts.fitPadding : 20;
+          var maxScale = typeof opts.fitMaxScale === 'number' ? opts.fitMaxScale : 2;
+          var availW = rect.width - padding * 2;
+          var availH = rect.height - padding * 2;
+          if (availW <= 0 || availH <= 0) return 1;
+          return Math.min(availW / bounds.width, availH / bounds.height, maxScale);
+        } catch (err) {
+          return 1;
+        }
       }
 
       function renderItem(item) {
         return new Promise(function (resolve) {
-          var result;
+          var parsed;
           try {
-            result = transformer.transform(item.source);
+            parsed = parse(item.source);
+            if (!parsed || !parsed.root) throw new Error('Empty markmap tree');
           } catch (err) {
             showError(item, err);
             resolve();
             return;
           }
 
-          loadAssets(result.features);
-          var options = buildOptions(result.frontmatter);
-
-          if (item.mm) {
-            try { item.mm.destroy(); } catch (err) {}
-            item.mm = null;
+          var options;
+          try {
+            options = buildOptions(parsed.frontmatter, item.mm ? item.autoFoldLevel : null);
+          } catch (err) {
+            showError(item, err);
+            resolve();
+            return;
           }
-          while (item.svg.firstChild) item.svg.removeChild(item.svg.firstChild);
+          item.root = parsed.root;
+          item.frontmatter = parsed.frontmatter;
 
-          var mm = lib.Markmap.create(item.svg, options);
-          item.mm = mm;
-          item.box.classList.remove('mindmap-pending');
+          /* عند تغيّر الثيم نحدّث خيارات النسخة القائمة ونعيد رسمها */
+          if (item.mm) {
+            try {
+              item.mm.setOptions(options);
+              item.mm.fit();
+              item.box.classList.remove('mindmap-pending');
+              item.box.classList.remove('mindmap-error');
+            } catch (err) {
+              showError(item, err);
+            }
+            resolve();
+            return;
+          }
 
-          Promise.resolve(mm.setData(result.root, options)).then(function () {
+          try {
+            /* إظهار الحاوية قبل القياس حتى يكون لعنصر SVG أبعاد فعلية */
+            item.box.classList.remove('mindmap-pending');
+            var explicitFold = hasExplicitFoldLevel(parsed.frontmatter);
+            var mm = renderTrial(item, parsed.root, options);
+            var autoFoldLevel = null;
+
+            if (!explicitFold && measureFitScale(mm) < READABLE_FIT_SCALE) {
+              autoFoldLevel = 2;
+              mm = renderTrial(item, parsed.root, buildOptions(parsed.frontmatter, autoFoldLevel));
+              if (measureFitScale(mm) < READABLE_FIT_SCALE) {
+                autoFoldLevel = 1;
+                mm = renderTrial(item, parsed.root, buildOptions(parsed.frontmatter, autoFoldLevel));
+              }
+            }
+
+            item.autoFoldLevel = autoFoldLevel;
+            item.box.classList.remove('mindmap-pending');
             item.box.classList.remove('mindmap-error');
             item.box.removeAttribute('data-mm-scale');
             mm.fit();
-            resolve();
-          }).catch(function (err) {
+          } catch (err) {
             showError(item, err);
             resolve();
-          });
+            return;
+          }
+          resolve();
         });
       }
 
@@ -2410,14 +2538,6 @@
           });
         });
         return chain;
-      }
-
-      function getScale(item) {
-        try {
-          return window.d3.zoomTransform(item.svg).k || 1;
-        } catch (err) {
-          return 1;
-        }
       }
 
       function downloadBlob(blob) {
@@ -2475,17 +2595,19 @@
       function embedExportStyles(svg, fontDataUrl) {
         var style = document.createElementNS(SVG_NS, 'style');
         var text = '.markmap{' +
-          '--markmap-text-color:' + cssVar('--rawafid-text', '#2d2d2d') + ';' +
-          '--markmap-circle-open-bg:' + cssVar('--rawafid-surface', '#ffffff') + ';' +
-          '--markmap-code-bg:' + cssVar('--rawafid-bg', '#f4f6fb') + ';' +
-          '--markmap-code-color:' + cssVar('--rawafid-text', '#2d2d2d') + ';' +
-          '--markmap-font:400 15px/1.5 ' + cssVar('--font-body', 'sans-serif') + ';' +
-          '}' +
-          /* بلا text-align:right، لأنها تُخفي نصوص الـ foreignObject عند تحويل SVG إلى صورة في كروم */
-          '.markmap-foreign>div{direction:rtl;}';
+          '--mm-text:' + cssVar('--rawafid-text', '#2d2d2d') + ';' +
+          '--mm-bg:' + cssVar('--rawafid-surface', '#ffffff') + ';' +
+          '--mm-toggle-bg:' + cssVar('--rawafid-surface', '#ffffff') + ';' +
+          '--mm-link:' + cssVar('--rawafid-primary', '#1a2ac6') + ';' +
+          '--mm-code-bg:' + cssVar('--rawafid-bg', '#f4f6fb') + ';' +
+          '--mm-code-text:' + cssVar('--rawafid-text', '#2d2d2d') + ';' +
+          '--mm-mark-bg:' + cssVar('--rawafid-accent', '#ffcc00') + ';' +
+          '--mm-checkbox:' + cssVar('--rawafid-primary', '#1a2ac6') + ';' +
+          '--mm-note-dot:' + cssVar('--rawafid-text-muted', '#666666') + ';' +
+          '}';
         if (fontDataUrl) {
           text += "@font-face{font-family:'RawafidExport';src:url(\"" + fontDataUrl + "\") format('opentype');font-weight:400;font-style:normal;}" +
-            ".markmap-foreign,.markmap-foreign *{font-family:'RawafidExport','IBM Plex Sans Arabic',sans-serif !important;}";
+            ".markmap,.markmap text,.markmap tspan{font-family:'RawafidExport','IBM Plex Sans Arabic',sans-serif !important;}";
         }
         style.textContent = text;
         svg.appendChild(style);
@@ -2651,9 +2773,9 @@
         if (!item || !item.mm) return;
         var action = btn.getAttribute('data-mm-action');
         if (action === 'zoom-in') {
-          item.mm.rescale(Math.min(4, getScale(item) * 1.2));
+          item.mm.zoomIn();
         } else if (action === 'zoom-out') {
-          item.mm.rescale(Math.max(0.25, getScale(item) / 1.2));
+          item.mm.zoomOut();
         } else if (action === 'reset') {
           item.mm.fit();
         } else if (action === 'save') {

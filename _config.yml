@@ -24,3 +24,5 @@ exclude:
   - README.md
   # كود Supabase ودليل النشر لا يُنشران مع الموقع الثابت
   - supabase
+  # أدوات البناء (حزمة markmap) لا تُنشر مع الموقع
+  - _tooling

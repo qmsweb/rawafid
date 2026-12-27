@@ -1,0 +1,16 @@
+{
+  "name": "rawafid-markmap-bundle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds the local markmap browser bundle for Rawafid",
+  "scripts": {
+    "build": "esbuild src/entry.js --bundle --minify --format=iife --target=es2018 --outfile=../../assets/js/markmap-bundle.min.js"
+  },
+  "dependencies": {
+    "@markmap/parse": "1.2.0",
+    "@markmap/view": "1.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
