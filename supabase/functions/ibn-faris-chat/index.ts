@@ -3445,6 +3445,83 @@ function formatKnowledgeContext(chunks: KnowledgeChunk[]): string {
   return lines.join("\n\n");
 }
 
+async function retrieveKnowledgeLexical(
+  question: string,
+  timings?: Record<string, number>,
+): Promise<KnowledgeChunk[]> {
+  if (!admin || !RAG_ENABLED) return [];
+
+  const generic = new Set([
+    "معنى", "معناها", "معناه", "كلمة", "كلمه", "شرح", "اشرح", "إعراب", "اعراب",
+    "الفرق", "فرق", "بين", "معلومات", "حول", "قصة", "قصيدة", "بيت", "أبيات",
+    "ابيات", "شاعر", "الشاعر", "من", "هو", "هي", "ما", "ماذا", "عن", "في",
+    "على", "الى", "إلى", "تعريف", "كيف", "لماذا", "هل", "اين", "أين", "متى",
+    "مثال", "امثلة", "أمثلة", "قاعدة", "قواعد", "وزن", "الميزان", "الصرفي",
+    "البلاغة", "نوع", "نوعه", "اذكر", "عدد", "حدد", "وضح", "هذه", "هذا",
+  ]);
+  const allWords = [...new Set(
+    buildSearchQuery(question)
+      .split(" ")
+      .map((word) => word.trim())
+      .filter((word) => word.length >= 3),
+  )].sort((a, b) => b.length - a.length);
+  const rareWords = allWords.filter((word) => !generic.has(word));
+  const words = (rareWords.length > 0 ? rareWords : allWords).slice(0, 3);
+  if (words.length === 0) return [];
+
+  const started = performance.now();
+  try {
+    const filter = words
+      .map((word) => `content.ilike.%${word.replace(/[(),%]/g, " ").trim()}%`)
+      .join(",");
+    const { data, error } = await admin
+      .from("knowledge_chunks")
+      .select("id,book,chapter,page,content")
+      .or(filter)
+      .limit(14);
+    if (timings) timings.lexical = Math.round(performance.now() - started);
+    if (error || !Array.isArray(data)) {
+      console.warn("rag_lexical_failed", error?.message);
+      return [];
+    }
+
+    const scored = data
+      .map((row) => {
+        const record = row as Record<string, unknown>;
+        const content = typeof record.content === "string" ? record.content : "";
+        const normalized = normalizeArabic(content);
+        const hits = words.filter((word) => normalized.includes(normalizeArabic(word))).length;
+        const f = (1 + hits) * (1 + Math.min(hits, words.length) / words.length);
+        const score = Math.min(0.95, 0.25 + 0.6 * (hits / words.length) + f * 0.01);
+        return { row: record, score, hits };
+      })
+      .filter((item) => item.hits > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, RAG_MATCH_COUNT);
+
+    const chunks: KnowledgeChunk[] = [];
+    const seen = new Set<number>();
+    for (const item of scored) {
+      const record = item.row;
+      const id = Number(record.id);
+      const book = typeof record.book === "string" ? record.book.trim() : "";
+      const content = typeof record.content === "string" ? record.content.trim().slice(0, 1_000) : "";
+      if (!Number.isFinite(id) || !book || !content || seen.has(id)) continue;
+      const chapter =
+        typeof record.chapter === "string" && record.chapter.trim() ? record.chapter.trim() : null;
+      const pageNumber = Number(record.page);
+      const page = Number.isFinite(pageNumber) && pageNumber > 0 ? Math.round(pageNumber) : null;
+      seen.add(id);
+      chunks.push({ id, book, chapter, page, content, score: item.score });
+    }
+    console.log("rag_lexical", { words: words.length, rows: data.length, kept: chunks.length });
+    return chunks;
+  } catch (error) {
+    console.warn("rag_lexical_error", error);
+    return [];
+  }
+}
+
 async function retrieveKnowledge(
   question: string,
   timings?: Record<string, number>,
@@ -3457,10 +3534,9 @@ async function retrieveKnowledge(
     const embedding = await embedQuery(question);
     if (timings) timings.embed = Math.round(performance.now() - embedStarted);
 
-    // بلا متجه استعلام لا يمكن البحث المتجهي: نتجاوز النداء بدل انتظار المهلة.
+    // بلا متجه استعلام: نعود إلى بحث نصي معجمي في المقاطع نفسها بدل انتظار مهلة.
     if (!embedding || !Array.isArray(embedding) || embedding.length === 0) {
-      console.warn("rag_embedding_unavailable");
-      return [];
+      return await retrieveKnowledgeLexical(question, timings);
     }
 
     const controller = new AbortController();
@@ -4511,6 +4587,19 @@ function parseDsmlToolCalls(
       calls.push({ id: `dsml_${calls.length}`, name, argumentsJson: JSON.stringify(args) });
     }
   }
+  if (calls.length === 0) {
+    // صيغة غير مكتملة: نلتقط اسم الأداة ثم المعاملات المتاحة.
+    const looseInvoke = text.match(/invoke[^>]*name=["']([^"']+)["']/i);
+    if (looseInvoke) {
+      const args: Record<string, string> = {};
+      const looseParam = /parameter[^>]*name=["']([^"']+)["'][^>]*>([^<]*)/gi;
+      let p: RegExpExecArray | null;
+      while ((p = looseParam.exec(text)) !== null && Object.keys(args).length < 8) {
+        args[p[1].trim()] = p[2].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim().slice(0, 300);
+      }
+      calls.push({ id: "dsml_0", name: looseInvoke[1].trim(), argumentsJson: JSON.stringify(args) });
+    }
+  }
   return calls;
 }
 
@@ -5512,7 +5601,7 @@ Deno.serve(async (request) => {
       ];
 
       const agentTools = route ? AGENT_TOOLS : null;
-      const MAX_AGENT_STEPS = 2;
+      const MAX_AGENT_STEPS = 3;
       const TOOL_FENCE_START = /```(?:ibnfaris-tool|ibn-faris-tool|tool-json)/i;
       const STREAM_HOLD_CHARS = 48;
       let answerBuffer = "";
@@ -5604,8 +5693,10 @@ Deno.serve(async (request) => {
       try {
         let streamFailed = false;
 
+        let forceNoTools = false;
         for (let step = 0; step < MAX_AGENT_STEPS; step += 1) {
-          const allowTools = Boolean(agentTools) && step < MAX_AGENT_STEPS - 1;
+          const allowTools =
+            Boolean(agentTools) && !forceNoTools && step < MAX_AGENT_STEPS - 1;
           let upstream: Response;
           try {
             upstream = await fetch(DEEPSEEK_API_URL, {
@@ -5871,6 +5962,13 @@ Deno.serve(async (request) => {
             }
 
             if (!cleaned) {
+              // وسوم غير قابلة للتحليل: نعيد المحاولة بلا أدوات بدل إظهار خطأ.
+              if (step < MAX_AGENT_STEPS - 1) {
+                forceNoTools = true;
+                fullAnswer = "";
+                answerChars = 0;
+                continue;
+              }
               streamFailed = true;
               streamError = true;
               if (!upstreamController.signal.aborted) {
