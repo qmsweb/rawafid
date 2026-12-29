@@ -2502,9 +2502,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // تجهيز تعريفات المجموعات (اختيارية) وحالة الفتح/الإغلاق
       groupDefinitions = parseGroupDefinitions(data.groups);
+      // تبدأ جميع المجلدات مغلقة: كل مفتاح group موجود في المواد،
+      // بغض النظر عن تعريف المجموعة أو قيمة open فيها.
       collapsedGroups = new Set();
-      groupDefinitions.forEach(def => {
-        if (def.open === false) collapsedGroups.add(def.key);
+      materialsData.forEach(item => {
+        const rawKey = item ? item.group : '';
+        const key = rawKey == null ? '' : String(rawKey).trim();
+        if (key) collapsedGroups.add(key);
       });
       currentFilter = 'all';
 
