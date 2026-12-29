@@ -2376,8 +2376,9 @@ function renderMaterials(filter = 'all') {
       return;
   }
 
+  // التصفية بغير "الكل" تعرض النتائج كقائمة مسطحة دون أي مجلدات
   const grouping = buildGroups(filtered);
-  groupedMode = grouping.hasGroups;
+  groupedMode = filter === 'all' ? grouping.hasGroups : false;
   materialsList.classList.toggle('grouped', groupedMode);
 
   // لا توجد مجموعات: العناصر تُعرض مباشرة بالترتيب نفسه (قائمة أو شبكة)
