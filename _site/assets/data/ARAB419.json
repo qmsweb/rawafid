@@ -14,6 +14,36 @@
       "open": true
     },
     {
+      "id": "l3",
+      "title": "الدرس الثالث: الخيال وسيلة لأدب الطفل",
+      "open": true
+    },
+    {
+      "id": "l4",
+      "title": "الدرس الرابع: أدب الأطفال: المفهوم والمقومات والأنواع",
+      "open": true
+    },
+    {
+      "id": "l5",
+      "title": "الدرس الخامس: نموذج استرشادي لتحليل شعر الطفل: قصيدة الصياد والعصفورة",
+      "open": true
+    },
+    {
+      "id": "l6",
+      "title": "الدرس السادس: البناء الفني لقصص الأطفال",
+      "open": true
+    },
+    {
+      "id": "l7",
+      "title": "الدرس السابع: أنواع أدب الطفل: مسرح الطفل",
+      "open": true
+    },
+    {
+      "id": "l8",
+      "title": "الدرس الثامن: أدب الطفل في سلطنة عمان",
+      "open": true
+    },
+    {
       "id": "dr",
       "title": "أسئلة الدكتور محمود الرواحي",
       "open": true
@@ -105,6 +135,174 @@
       "group": "l2",
       "preview_url": "/card?i=ARAB419-2",
       "time-ms": "1794614400000"
+    },
+    {
+      "title": "ملخص الدرس الثالث: الخيال وسيلة لأدب الطفل",
+      "description": "",
+      "type": "resources",
+      "direct": "yes",
+      "url": "/blog/419s3",
+      "id": "419s3",
+      "group": "l3",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "اختبار في الدرس الثالث",
+      "description": "",
+      "id": "419e3",
+      "type": "quizzes",
+      "group": "l3",
+      "preview_url": "/exam/ARAB419-3",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "بطاقات في الدرس الثالث",
+      "description": "",
+      "id": "419c3",
+      "type": "cards",
+      "group": "l3",
+      "preview_url": "/card?i=ARAB419-3",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "ملخص الدرس الرابع: أدب الأطفال: المفهوم والمقومات والأنواع",
+      "description": "",
+      "type": "resources",
+      "direct": "yes",
+      "url": "/blog/419s4",
+      "id": "419s4",
+      "group": "l4",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "اختبار في الدرس الرابع",
+      "description": "",
+      "id": "419e4",
+      "type": "quizzes",
+      "group": "l4",
+      "preview_url": "/exam/ARAB419-4",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "بطاقات في الدرس الرابع",
+      "description": "",
+      "id": "419c4",
+      "type": "cards",
+      "group": "l4",
+      "preview_url": "/card?i=ARAB419-4",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "ملخص الدرس الخامس: نموذج استرشادي لتحليل شعر الطفل: قصيدة الصياد والعصفورة",
+      "description": "",
+      "type": "resources",
+      "direct": "yes",
+      "url": "/blog/419s5",
+      "id": "419s5",
+      "group": "l5",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "اختبار في الدرس الخامس",
+      "description": "",
+      "id": "419e5",
+      "type": "quizzes",
+      "group": "l5",
+      "preview_url": "/exam/ARAB419-5",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "بطاقات في الدرس الخامس",
+      "description": "",
+      "id": "419c5",
+      "type": "cards",
+      "group": "l5",
+      "preview_url": "/card?i=ARAB419-5",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "ملخص الدرس السادس: البناء الفني لقصص الأطفال",
+      "description": "",
+      "type": "resources",
+      "direct": "yes",
+      "url": "/blog/419s6",
+      "id": "419s6",
+      "group": "l6",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "اختبار في الدرس السادس",
+      "description": "",
+      "id": "419e6",
+      "type": "quizzes",
+      "group": "l6",
+      "preview_url": "/exam/ARAB419-6",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "بطاقات في الدرس السادس",
+      "description": "",
+      "id": "419c6",
+      "type": "cards",
+      "group": "l6",
+      "preview_url": "/card?i=ARAB419-6",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "ملخص الدرس السابع: أنواع أدب الطفل: مسرح الطفل",
+      "description": "",
+      "type": "resources",
+      "direct": "yes",
+      "url": "/blog/419s7",
+      "id": "419s7",
+      "group": "l7",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "اختبار في الدرس السابع",
+      "description": "",
+      "id": "419e7",
+      "type": "quizzes",
+      "group": "l7",
+      "preview_url": "/exam/ARAB419-7",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "بطاقات في الدرس السابع",
+      "description": "",
+      "id": "419c7",
+      "type": "cards",
+      "group": "l7",
+      "preview_url": "/card?i=ARAB419-7",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "ملخص الدرس الثامن: أدب الطفل في سلطنة عمان",
+      "description": "",
+      "type": "resources",
+      "direct": "yes",
+      "url": "/blog/419s8",
+      "id": "419s8",
+      "group": "l8",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "اختبار في الدرس الثامن",
+      "description": "",
+      "id": "419e8",
+      "type": "quizzes",
+      "group": "l8",
+      "preview_url": "/exam/ARAB419-8",
+      "time-ms": "1798502400000"
+    },
+    {
+      "title": "بطاقات في الدرس الثامن",
+      "description": "",
+      "id": "419c8",
+      "type": "cards",
+      "group": "l8",
+      "preview_url": "/card?i=ARAB419-8",
+      "time-ms": "1798502400000"
     }
   ]
 }
