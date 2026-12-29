@@ -3478,21 +3478,41 @@ async function retrieveKnowledgeLexical(
       .from("knowledge_chunks")
       .select("id,book,chapter,page,content")
       .or(filter)
-      .limit(14);
+      .limit(20);
     if (timings) timings.lexical = Math.round(performance.now() - started);
     if (error || !Array.isArray(data)) {
       console.warn("rag_lexical_failed", error?.message);
       return [];
     }
 
+    const phrase = normalizeArabic(words.join(" "));
     const scored = data
       .map((row) => {
         const record = row as Record<string, unknown>;
         const content = typeof record.content === "string" ? record.content : "";
         const normalized = normalizeArabic(content);
-        const hits = words.filter((word) => normalized.includes(normalizeArabic(word))).length;
-        const f = (1 + hits) * (1 + Math.min(hits, words.length) / words.length);
-        const score = Math.min(0.95, 0.25 + 0.6 * (hits / words.length) + f * 0.01);
+        const hitWords = words.filter((word) => normalized.includes(normalizeArabic(word)));
+        const hits = hitWords.length;
+        let occurrences = 0;
+        for (const word of hitWords) {
+          const needle = normalizeArabic(word);
+          occurrences += Math.min(4, normalized.split(needle).length - 1);
+        }
+        const phraseBonus = phrase.length >= 6 && normalized.includes(phrase) ? 0.15 : 0;
+        const titleWords = sourceContentWords(
+          typeof record.book === "string" ? record.book : "",
+        );
+        const titleHits = [...titleWords].filter((titleWord) =>
+          normalized.length >= 0 && words.some((word) => normalizeArabic(word) === titleWord),
+        ).length;
+        const score = Math.min(
+          0.98,
+          0.2 +
+            0.5 * (hits / words.length) +
+            phraseBonus +
+            0.03 * Math.min(occurrences, 3) +
+            0.02 * Math.min(titleHits, 2),
+        );
         return { row: record, score, hits };
       })
       .filter((item) => item.hits > 0)
@@ -5697,35 +5717,62 @@ Deno.serve(async (request) => {
         for (let step = 0; step < MAX_AGENT_STEPS; step += 1) {
           const allowTools =
             Boolean(agentTools) && !forceNoTools && step < MAX_AGENT_STEPS - 1;
-          let upstream: Response;
-          try {
-            upstream = await fetch(DEEPSEEK_API_URL, {
-              method: "POST",
-              signal: upstreamController.signal,
-              headers: {
-                Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
-                "Content-Type": "application/json",
-                Accept: "text/event-stream",
-              },
-              body: JSON.stringify({
-                model: DEEPSEEK_MODEL,
-                stream: true,
-                stream_options: { include_usage: true },
-                max_tokens:
-                  power === "medium"
-                    ? MEDIUM_MAX_OUTPUT_TOKENS
-                    : MAX_OUTPUT_TOKENS,
-                temperature: 0,
-                thinking:
-                  power === "medium"
-                    ? { type: "enabled" }
-                    : { type: "disabled" },
-                ...(allowTools ? { tools: agentTools, tool_choice: "auto" } : {}),
-                messages: chatMessages,
-              }),
-            });
-          } catch (error) {
-            console.error("deepseek_fetch_failed", error);
+          let upstream: Response | null = null;
+          for (let attempt = 0; attempt < 2 && !upstream; attempt += 1) {
+            if (attempt > 0) {
+              await new Promise((resolve) => setTimeout(resolve, 700));
+              if (upstreamController.signal.aborted) break;
+            }
+            try {
+              const candidate = await fetch(DEEPSEEK_API_URL, {
+                method: "POST",
+                signal: upstreamController.signal,
+                headers: {
+                  Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+                  "Content-Type": "application/json",
+                  Accept: "text/event-stream",
+                },
+                body: JSON.stringify({
+                  model: DEEPSEEK_MODEL,
+                  stream: true,
+                  stream_options: { include_usage: true },
+                  max_tokens:
+                    power === "medium"
+                      ? MEDIUM_MAX_OUTPUT_TOKENS
+                      : MAX_OUTPUT_TOKENS,
+                  temperature: 0,
+                  thinking:
+                    power === "medium"
+                      ? { type: "enabled" }
+                      : { type: "disabled" },
+                  ...(allowTools ? { tools: agentTools, tool_choice: "auto" } : {}),
+                  messages: chatMessages,
+                }),
+              });
+              if (!candidate.ok || !candidate.body) {
+                const detail = await candidate.text().catch(() => "");
+                console.error(
+                  "deepseek_upstream_error",
+                  attempt,
+                  candidate.status,
+                  detail.slice(0, 300),
+                );
+                const retryable = candidate.status >= 500 || candidate.status === 429;
+                if (retryable && attempt === 0) continue;
+                await finishWithError(
+                  `فشل الطلب من DeepSeek (${candidate.status}). حاول مرة أخرى.`,
+                );
+                return;
+              }
+              upstream = candidate;
+            } catch (error) {
+              console.error("deepseek_fetch_failed", attempt, error);
+              if (upstreamController.signal.aborted) break;
+              if (attempt === 0) continue;
+            }
+          }
+
+          if (!upstream) {
             await finishWithError(
               upstreamTimedOut
                 ? "تأخّرت خدمة الذكاء الاصطناعي. حاول مرة أخرى."
@@ -5734,20 +5781,7 @@ Deno.serve(async (request) => {
             return;
           }
 
-          if (!upstream.ok || !upstream.body) {
-            const detail = await upstream.text().catch(() => "");
-            console.error(
-              "deepseek_upstream_error",
-              upstream.status,
-              detail.slice(0, 500),
-            );
-            await finishWithError(
-              `فشل الطلب من DeepSeek (${upstream.status}). حاول مرة أخرى.`,
-            );
-            return;
-          }
-
-          const upstreamReader = upstream.body.getReader();
+          const upstreamReader = upstream.body!.getReader();
           reader = upstreamReader;
           mark(step === 0 ? "upstream" : "upstream2");
 
