@@ -38,9 +38,18 @@ const DEFAULT_ORIGINS = [
 ];
 
 const MAX_MESSAGE_LENGTH = 4_000;
-// 12 رسالة × 4000 حرف: لا يُقطع سياق المحادثة عملياً.
-const MAX_TOTAL_CHARS = 48_000;
-const MAX_MESSAGES = 12;
+// نستقبل حتى 40 رسالة من الواجهة، ثم نُبقي آخر 16 حرفياً ونلخّص ما قبلها
+// في ملخص تراكمي يُضاف إلى تعليمات النظام (ذاكرة المحادثة الطويلة).
+const MAX_TOTAL_CHARS = 160_000;
+const MAX_MESSAGES = 40;
+const KEEP_MESSAGES = 16;
+const KEEP_TOTAL_CHARS = 48_000;
+const SUMMARY_MAX_TOKENS = 260;
+const SUMMARY_TIMEOUT_MS = 8_000;
+const REWRITE_TIMEOUT_MS = 6_000;
+const REWRITE_MAX_TOKENS = 80;
+const REWRITE_MAX_PRIOR_MESSAGES = 4;
+const SUMMARY_CACHE_LIMIT = 64;
 const MAX_OUTPUT_TOKENS = 2_500;
 const UPSTREAM_TIMEOUT_MS = 90_000;
 const RAG_TIMEOUT_MS = 10_000;
@@ -774,6 +783,245 @@ function buildRetrievalQuestion(messages: ChatMessage[]): string {
   if (!previous || !needsPreviousQuestion(question)) return question;
 
   return `${previous.slice(0, 500)}\n${question}`;
+}
+
+// ============================================================
+// 2.3.1 إعادة صياغة سؤال الاسترجاع والذاكرة الطويلة
+// ============================================================
+
+const REWRITE_ANAPHORA_PATTERN =
+  /(?:^|\s)(?:هذا|هذه|ذلك|تلك|هؤلاء|هو|هي|هم|هن|فيه|فيها|منه|منها|عليه|عليها|له|لها|بها|بذلك|مثله|مثلها|نفسه|نفسها|إياه|إياها|أيضاً|أيضا)(?:\s|$)/;
+
+// الأسئلة القصيرة أو التي تحمل ضميرًا/إشارة تُربط بالسياق؛ أما السؤال الطويل
+// المستقل فلا نمسّه فلا نغيّر نيّة المستخدم.
+function needsQueryRewrite(question: string): boolean {
+  const compact = question.replace(/\s+/gu, " ").trim();
+  if (!compact) return false;
+
+  const wordCount = compact.split(" ").filter(Boolean).length;
+  if (wordCount <= 14) return true;
+  if (FOLLOW_UP_PATTERN.test(compact)) return true;
+
+  return REWRITE_ANAPHORA_PATTERN.test(compact);
+}
+
+// يعيد صياغة السؤال الأخير سؤالًا مستقلًا يُفهم بلا سياق (استبدال الضمائر
+// والإشارات بما تدل عليه) قبل البحث في روافد/المعاجم/الويب. عند أي فشل
+// يعود إلى السؤال الحرفي فلا يتعطّل الطلب.
+async function rewriteRetrievalQuestion(
+  messages: ChatMessage[],
+  question: string,
+  summary: string | null,
+  usageTotals?: UsageTotals,
+): Promise<string> {
+  const fallback = buildRetrievalQuestion(messages);
+  const prior = messages.slice(0, -1).slice(-REWRITE_MAX_PRIOR_MESSAGES);
+  if (prior.length === 0) return fallback;
+  if (!needsQueryRewrite(question)) return question;
+
+  const transcript = prior
+    .map((message) => {
+      const speaker = message.role === "user" ? "المستخدم" : "ابن فارس";
+      return `${speaker}: ${message.content.replace(/\s+/gu, " ").slice(0, 400)}`;
+    })
+    .join("\n");
+  const summaryBlock = summary ? `\n\nملخص ما قبل ذلك:\n${summary}` : "";
+  const system = [
+    "أنت محرّر استعلامات بحث.",
+    "بالنظر إلى آخر رسائل المحادثة وسؤال المستخدم الأخير، أعد صياغة السؤال الأخير جملةً واحدة مستقلة تُفهم بلا سياق، مستبدلًا الضمائر والإشارات بما تدل عليه من المحادثة.",
+    "إن كان السؤال الأخير مستقلًا واضحًا فأعده كما هو دون تغيير.",
+    "أخرج نص السؤال فقط بلا شرح ولا ترقيم ولا علامات اقتباس، بالعربية الفصحى، وبأقصى 30 كلمة.",
+  ].join("\n");
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REWRITE_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(DEEPSEEK_API_URL, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: DEEPSEEK_MODEL,
+        stream: false,
+        max_tokens: REWRITE_MAX_TOKENS,
+        temperature: 0,
+        thinking: { type: "disabled" },
+        messages: [
+          { role: "system", content: system },
+          {
+            role: "user",
+            content: `المحادثة:\n${transcript}${summaryBlock}\n\nالسؤال الأخير: ${question}`,
+          },
+        ],
+      }),
+    });
+
+    if (!response.ok) return fallback;
+
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: unknown } }>;
+      usage?: unknown;
+    };
+    addUsage(usageTotals, data.usage);
+
+    const text = data.choices?.[0]?.message?.content;
+    if (typeof text !== "string") return fallback;
+
+    const cleaned = text
+      .split("\n")
+      .map((line) => line.replace(/^[\s\-*•\d.)]+/, "").trim())
+      .find((line) => line.length > 0)
+      ?.replace(/^["«»“”']+|["«»“”']+$/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim();
+
+    if (!cleaned || cleaned.length > 600) return fallback;
+
+    return cleaned;
+  } catch (error) {
+    console.error("query_rewrite_failed", error);
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const summaryCache = new Map<string, string>();
+
+function hashText(text: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${(hash >>> 0).toString(36)}:${text.length.toString(36)}`;
+}
+
+// تلخيص الرسائل الأقدم من النافذة الحرفية حتى لا تضيع ذاكرة المحادثة
+// الطويلة. يُخزَّن الملخص في الذاكرة حسب بصمة النص (بلا بيانات مستخدم).
+async function summarizeOlderMessages(
+  older: ChatMessage[],
+  usageTotals?: UsageTotals,
+): Promise<string | null> {
+  if (older.length === 0) return null;
+
+  const transcript = older
+    .map((message) => {
+      const speaker = message.role === "user" ? "المستخدم" : "ابن فارس";
+      return `${speaker}: ${message.content.replace(/\s+/gu, " ").slice(0, 1_200)}`;
+    })
+    .join("\n");
+
+  const cacheKey = hashText(transcript);
+  const cached = summaryCache.get(cacheKey);
+  if (cached) return cached;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SUMMARY_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(DEEPSEEK_API_URL, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: DEEPSEEK_MODEL,
+        stream: false,
+        max_tokens: SUMMARY_MAX_TOKENS,
+        temperature: 0,
+        thinking: { type: "disabled" },
+        messages: [
+          {
+            role: "system",
+            content: [
+              "أنت تلخّص محادثات.",
+              "لخّص المحادثة التالية بين المستخدم و«ابن فارس» في فقرة عربية واحدة موجزة (بين 60 و120 كلمة)، محافظًا على: موضوع السؤال، والحقائق والمصطلحات والأمثلة المهمة، والطلبات أو القيود التي ذكرها المستخدم.",
+              "لا تُضف معلومات من عندك ولا آراء ولا تعليقات. أخرج الملخص فقط.",
+            ].join("\n"),
+          },
+          { role: "user", content: transcript },
+        ],
+      }),
+    });
+
+    if (!response.ok) return null;
+
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: unknown } }>;
+      usage?: unknown;
+    };
+    addUsage(usageTotals, data.usage);
+
+    const text = data.choices?.[0]?.message?.content;
+    if (typeof text !== "string") return null;
+
+    const cleaned = text.replace(/\s+/gu, " ").trim().slice(0, 1_200);
+    if (!cleaned) return null;
+
+    if (summaryCache.size >= SUMMARY_CACHE_LIMIT) {
+      const oldest = summaryCache.keys().next().value;
+      if (oldest) summaryCache.delete(oldest);
+    }
+    summaryCache.set(cacheKey, cleaned);
+
+    return cleaned;
+  } catch (error) {
+    console.error("conversation_summary_failed", error);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+interface PreparedConversation {
+  messages: ChatMessage[];
+  summary: string | null;
+}
+
+// تُرسل الواجهة آخر 40 رسالة؛ إن تجاوزت نافذة الذاكرة الحرفية (16 رسالة /
+// 48 ألف حرف) نُلخّص الأقدم ونُبقِي الأحدث حرفيًا.
+async function prepareConversation(
+  input: ChatMessage[],
+  usageTotals?: UsageTotals,
+): Promise<PreparedConversation> {
+  const totalChars = input.reduce(
+    (sum, message) => sum + message.content.length,
+    0,
+  );
+  if (input.length <= KEEP_MESSAGES && totalChars <= KEEP_TOTAL_CHARS) {
+    return { messages: input, summary: null };
+  }
+
+  const older = input.slice(0, Math.max(0, input.length - KEEP_MESSAGES));
+  const recent = [...input.slice(Math.max(0, input.length - KEEP_MESSAGES))];
+
+  let recentChars = recent.reduce(
+    (sum, message) => sum + message.content.length,
+    0,
+  );
+  while (recentChars > KEEP_TOTAL_CHARS && recent.length > 2) {
+    const moved = recent.shift();
+    if (!moved) break;
+    older.push(moved);
+    recentChars -= moved.content.length;
+  }
+
+  // DeepSeek يفضّل أن تبدأ المحادثة برسالة مستخدم.
+  if (recent[0]?.role === "assistant") {
+    const moved = recent.shift();
+    if (moved) older.push(moved);
+  }
+
+  const summary = await summarizeOlderMessages(older, usageTotals);
+
+  return { messages: recent, summary };
 }
 
 // آخر ست رسائل قبل السؤال الحالي تكفي لفهم المتابعات القصيرة. نتجاهل ردود
@@ -4070,6 +4318,12 @@ const BALANCED_ANSWER_PROMPT = [
   "- لا تكتب أرقام مراجع أو مقاطع بين قوسين مربعين مثل [1] في ردّك.",
 ].join("\n");
 
+const CONVERSATION_SUMMARY_PROMPT = [
+  "ملخص المحادثة السابقة (ذاكرة سياقية):",
+  "- استعن به لفهم الإحالات والمتابعات وما طُلب سابقًا، واعتمد على آخر الرسائل عند التعارض.",
+  "- إن سأل المستخدم عن شيء لم يعد في الرسائل الظاهرة فارجع إلى هذا الملخص دون أن تذكر أنه «ملخص».",
+].join("\n");
+
 const KNOWLEDGE_PROMPT = [
   "المقاطع التالية من كتب اللغة والتراث، وهي مصدرك الأول للإجابة:",
   "- اعتمد على المقاطع أولاً، واذكر اسم الكتاب والباب عند الإسناد.",
@@ -4208,6 +4462,7 @@ function buildSystemPrompt(options: {
   movieContext?: string | null;
   knowledgeContext?: string | null;
   webContext?: string | null;
+  conversationSummary?: string | null;
   heritageVerse?: boolean;
   maqayis?: boolean;
   toolsEnabled?: boolean;
@@ -4232,6 +4487,13 @@ function buildSystemPrompt(options: {
 
   if (options.pagePrompt) sections.push(options.pagePrompt);
   if (options.profilePrompt) sections.push(options.profilePrompt);
+
+  if (options.conversationSummary) {
+    sections.push(
+      CONVERSATION_SUMMARY_PROMPT,
+      options.conversationSummary,
+    );
+  }
 
   if (options.siteSelfContext !== undefined && options.siteSelfContext !== null) {
     sections.push(
@@ -4483,9 +4745,9 @@ Deno.serve(async (request) => {
     );
   }
 
-  const messages = normalizeMessages(body?.messages);
+  const inputMessages = normalizeMessages(body?.messages);
 
-  if (!messages) {
+  if (!inputMessages) {
     return jsonResponse(
       {
         error:
@@ -4506,7 +4768,7 @@ Deno.serve(async (request) => {
       (capabilities as Record<string, unknown>).tools === true,
   );
 
-  const reservedCostUsd = estimateRequestCost(messages);
+  const reservedCostUsd = estimateRequestCost(inputMessages);
   const globalSettings = await readGlobalSettings();
 
   let quota: QuotaSnapshot | null = null;
@@ -4677,8 +4939,21 @@ Deno.serve(async (request) => {
         timings[name] = Math.round(performance.now() - startedAt);
       };
 
+      // المحادثات الطويلة: آخر 16 رسالة حرفيًا + ملخص لما قبلها.
+      const prepared = await prepareConversation(inputMessages, auxiliaryUsage);
+      const messages = prepared.messages;
+      const conversationSummary = prepared.summary;
+      mark("prepare");
+
       const question = messages[messages.length - 1].content;
-      const retrievalQuestion = buildRetrievalQuestion(messages);
+      // إعادة صياغة سؤال الاسترجاع سؤالًا مستقلًا لفهم المتابعات.
+      const retrievalQuestion = await rewriteRetrievalQuestion(
+        messages,
+        question,
+        conversationSummary,
+        auxiliaryUsage,
+      );
+      mark("rewrite");
       const pageDeicticQuestion = isPageDeicticQuestion(question);
       const pageScopeFastPath =
         pageDeicticQuestion ||
@@ -4726,6 +5001,8 @@ Deno.serve(async (request) => {
           scopeFastPath: fastScope,
           pageScoped: pageScopedQuestion,
           siteSelf: siteSelfQuestion,
+          rewritten: retrievalQuestion,
+          summary: Boolean(conversationSummary),
         });
       }
 
@@ -5004,6 +5281,7 @@ Deno.serve(async (request) => {
         movieContext,
         knowledgeContext,
         webContext,
+        conversationSummary,
         heritageVerse: heritageVerseQuestion,
         maqayis: Boolean(maqayisChunk),
         toolsEnabled: clientToolsEnabled,
