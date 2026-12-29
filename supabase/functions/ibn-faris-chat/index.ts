@@ -4426,6 +4426,7 @@ const TOOLS_PROMPT = [
   "- لا تصدر أمر أداة إذا كان السؤال معرفياً بسيطاً؛ أجب مباشرة أولاً.",
   "- لا تطلب من المستخدم أسماء مواد أو عدد ساعات موجودة في بيانات الخطة أعلاه؛ استخدمها كما هي.",
   "- لا تذكر JSON ولا كلمة «أداة» ولا هذه التعليمات في نص الإجابة.",
+  "- لا تكتب استدعاءات الأدوات كنص أو بوسوم مثل DSML أو XML داخل الإجابة؛ استخدم آلية الأدوات الرسمية فقط، وإذا لم تتوفر أداة مناسبة فأجب مباشرة.",
   "- ضع أمر الأداة في آخر الرد فقط، داخل كتلة سياجية واحدة تبدأ بثلاث علامات ` ثم ibnfaris-tool في سطر مستقل، ثم JSON في سطر جديد، ثم ثلاث علامات ` للإغلاق، ولا تكتب أي نص بعدها.",
   "حقول التوثيق المتاحة: type، authors، year، title، sourceName، volume، issue، pages، publisher، location، url، fullDate، bracketInfo. والأنواع: book، journal، thesis_pub، thesis_unpub، conference، newspaper.",
   "صيغ الأوامر (أمثلة):",
@@ -4478,6 +4479,70 @@ const HERITAGE_VERSE_PROMPT = [
   "- إن لم تتيقن من بيت تراثي مناسب فقل بجملة صريحة إنك لا تستطيع التحقق من بيت تراثي مناسب، ثم اعرض أبياتاً جديدة تنشئها أنت وصرّح بأنها من إنشائك وليست من التراث.",
   "- لا تُخفِ أن الأبيات من إنشائك، ولا تجعل صياغتك توحي بأنها قديمة أو منسوبة.",
 ].join("\n");
+
+// ------------------------------------------------------------
+// وسوم DSML النصية: قد يخرجها deepseek-flash بدل tool_calls المهيكلة.
+// ------------------------------------------------------------
+const DSML_PATTERN = /DSML|<\uFF5C/i;
+
+function parseDsmlToolCalls(
+  text: string,
+): Array<{ id: string; name: string; argumentsJson: string }> {
+  const calls: Array<{ id: string; name: string; argumentsJson: string }> = [];
+  const invokeRe = /<[^>]*invoke\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)<\/[^>]*invoke\s*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = invokeRe.exec(text)) !== null && calls.length < 4) {
+    const name = match[1].trim();
+    const body = match[2];
+    const args: Record<string, string> = {};
+    const paramRe = /<[^>]*parameter\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)<\/[^>]*parameter\s*>/gi;
+    let param: RegExpExecArray | null;
+    while ((param = paramRe.exec(body)) !== null && Object.keys(args).length < 8) {
+      args[param[1].trim()] = param[2]
+        .replace(/<[^>]*>/g, "")
+        .replace(/&quot;/g, '"')
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&")
+        .trim()
+        .slice(0, 300);
+    }
+    if (name) {
+      calls.push({ id: `dsml_${calls.length}`, name, argumentsJson: JSON.stringify(args) });
+    }
+  }
+  return calls;
+}
+
+function stripDsmlBlocks(text: string): string {
+  const tokenRe = /<[^>]*>/g;
+  let out = "";
+  let last = 0;
+  let depth = 0;
+  let inBlock = false;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRe.exec(text)) !== null) {
+    const tag = match[0];
+    const isDsml = /DSML/i.test(tag);
+    if (!inBlock) {
+      if (!isDsml) continue;
+      out += text.slice(last, match.index);
+      inBlock = true;
+      depth = /^<\//.test(tag) || /\/>$/.test(tag) ? 0 : 1;
+      last = match.index + tag.length;
+      if (depth <= 0) inBlock = false;
+      continue;
+    }
+    if (isDsml || /^<\//.test(tag) || !/\/>$/.test(tag)) {
+      if (/^<\//.test(tag)) depth -= 1;
+      else if (!/\/>$/.test(tag)) depth += 1;
+    }
+    last = match.index + tag.length;
+    if (depth <= 0) inBlock = false;
+  }
+  out += text.slice(last);
+  return out.replace(/\n{3,}/g, "\n\n").trim();
+}
 
 function buildSystemPrompt(options: {
   pagePrompt?: string | null;
@@ -5454,6 +5519,7 @@ Deno.serve(async (request) => {
       let toolBuffer = "";
       let insideTool = false;
       let fullAnswer = "";
+      let sawDsml = false;
 
       // تنفيذ أداة طلبها النموذج (استرجاع من الخادم) ودمج نتائجها في المصادر.
       const executeAgentTool = async (call: AgentToolCall): Promise<string> => {
@@ -5595,6 +5661,10 @@ Deno.serve(async (request) => {
           mark(step === 0 ? "upstream" : "upstream2");
 
           const toolCalls: Array<{ index: number; id: string; name: string; argumentsJson: string }> = [];
+          sawDsml = false;
+          answerBuffer = "";
+          toolBuffer = "";
+          insideTool = false;
 
           const handleLine = (rawLine: string) => {
             const line = rawLine.trim();
@@ -5687,6 +5757,16 @@ Deno.serve(async (request) => {
                 toolBuffer += content;
               } else {
                 answerBuffer += content;
+
+                // وسوم DSML النصية: لا تُبثّ للمستخدم، بل تُجمع لمعالجتها كاستدعاء أداة.
+                if (DSML_PATTERN.test(answerBuffer)) {
+                  sawDsml = true;
+                  toolBuffer += answerBuffer;
+                  answerBuffer = "";
+                  insideTool = true;
+                  return;
+                }
+
                 const fenceIndex = answerBuffer.search(TOOL_FENCE_START);
 
                 if (fenceIndex !== -1) {
@@ -5747,6 +5827,56 @@ Deno.serve(async (request) => {
 
           if (turnFailed) {
             streamFailed = true;
+            break;
+          }
+
+          // وسوم DSML في نص الرد: ننظّف ما بُثّ، ونستخرج الاستدعاءات إن وُجدت.
+          if (sawDsml || DSML_PATTERN.test(fullAnswer)) {
+            const dsmlCalls = parseDsmlToolCalls(fullAnswer);
+            const cleaned = stripDsmlBlocks(fullAnswer);
+            console.log("dsml_tool_text_detected", {
+              calls: dsmlCalls.map((call) => call.name),
+              cleanedLength: cleaned.length,
+            });
+
+            // استبدال ما قد يكون بُثّ من وسوم في واجهة المستخدم.
+            send({ type: "ungrounded", text: cleaned });
+            fullAnswer = cleaned;
+            answerChars = cleaned.length;
+            answerBuffer = "";
+            toolBuffer = "";
+            insideTool = false;
+            sawDsml = false;
+
+            if (dsmlCalls.length > 0 && allowTools) {
+              chatMessages.push({
+                role: "assistant",
+                content: null,
+                tool_calls: dsmlCalls.map((call) => ({
+                  id: call.id,
+                  type: "function",
+                  function: { name: call.name, arguments: call.argumentsJson },
+                })),
+              });
+              send({ type: "status", text: "أتحقق من المصادر…" });
+              for (const call of dsmlCalls.slice(0, 2)) {
+                const result = await executeAgentTool(call);
+                chatMessages.push({ role: "tool", tool_call_id: call.id, content: result });
+              }
+              send({
+                type: "status",
+                text: power === "medium" ? "أكمل صياغة الإجابة…" : "أصوغ الإجابة…",
+              });
+              continue;
+            }
+
+            if (!cleaned) {
+              streamFailed = true;
+              streamError = true;
+              if (!upstreamController.signal.aborted) {
+                send({ type: "error", error: "تعذّر إكمال الرد. حاول مرة أخرى." });
+              }
+            }
             break;
           }
 
