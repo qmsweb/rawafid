@@ -357,9 +357,10 @@
     }
 
     .folder-header {
+      position: relative;
       display: flex; align-items: center; gap: 12px; width: 100%;
-      padding: 16px; background: var(--bg-card);
-      border: 1px solid var(--border-color);
+      padding: 18px 16px; background: var(--primary-light);
+      border: 2px dashed var(--primary-color);
       border-radius: var(--radius-md);
       box-shadow: none;
       color: var(--text-main); cursor: pointer; text-align: right;
@@ -367,7 +368,25 @@
       -webkit-appearance: none; appearance: none;
       transition: all 0.3s;
     }
+    /* تبويب المجلد البارز أعلى البطاقة — يندمج مع خلفية الرأس */
+    .folder-header::before {
+      content: "";
+      position: absolute;
+      top: -9px; inset-inline-start: 16px;
+      width: 58px; height: 11px;
+      background: var(--primary-light);
+      border: 2px dashed var(--primary-color);
+      border-bottom: 0;
+      border-radius: 9px 9px 0 0;
+      pointer-events: none;
+      transition: background-color 0.3s, border-color 0.3s;
+    }
     .folder-header:hover {
+      background: var(--hover-bg);
+      border-color: var(--primary-color);
+    }
+    .folder-header:hover::before {
+      background: var(--hover-bg);
       border-color: var(--primary-color);
     }
     .folder-header:focus-visible {
@@ -380,32 +399,34 @@
       width: 32px; height: 32px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
       border-radius: 50%;
-      background: var(--bg-body);
-      border: 1px solid var(--border-color);
-      color: var(--text-muted); font-size: 0.8rem;
+      background: var(--bg-card);
+      border: 2px solid var(--primary-color);
+      color: var(--primary-color); font-size: 0.8rem;
     }
     .folder-chevron i { transition: transform 0.25s ease; }
     .folder.collapsed > .folder-header .folder-chevron i { transform: rotate(90deg); }
 
     .folder-icon {
       order: 1;
-      width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+      width: 46px; height: 46px; border-radius: 10px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      background: var(--primary-light); color: var(--primary-color);
-      font-size: 1.2rem;
+      background: var(--primary-color); color: var(--text-on-primary);
+      border: 2px solid var(--primary-color);
+      font-size: 1.3rem;
     }
 
     .folder-title {
       order: 2;
-      font-size: 1rem; font-weight: 700; line-height: 1.4;
+      font-size: 1.05rem; font-weight: 800; line-height: 1.4;
+      color: var(--primary-color);
     }
 
     .folder-count {
       order: 3;
       margin-inline-start: auto; flex-shrink: 0;
       min-width: 30px; padding: 3px 10px; border-radius: 20px;
-      background: var(--bg-body); border: 1px solid var(--border-color);
-      color: var(--text-muted); font-size: 0.72rem; font-weight: 700;
+      background: var(--bg-card); border: 1px solid var(--primary-color);
+      color: var(--primary-color); font-size: 0.72rem; font-weight: 700;
       text-align: center;
     }
 
@@ -424,14 +445,26 @@
       transform: rotate(90deg);
     }
 
-    /* زر "الكل": نص فقط مع دائرة السهم، بلا خلفية أو إطار مرئي */
+    /* زر "الكل": بطاقة مجلد بعرض كامل، بتبويب واضح على غرار مجلدات الدروس */
     .folder-master > .folder-header {
-      background: transparent;
-      border-color: transparent;
+      background: var(--primary-light);
+      border-color: var(--primary-color);
       box-shadow: none;
-      padding: 8px 4px;
+      padding: 14px 18px;
+      margin-top: 6px;
     }
-    .folder-master > .folder-header:hover { border-color: transparent; }
+    .folder-master > .folder-header::before {
+      inset-inline-start: 22px;
+      width: 46px;
+    }
+    .folder-master > .folder-header:hover {
+      background: var(--hover-bg);
+      border-color: var(--primary-color);
+    }
+    .folder-master > .folder-header:hover::before {
+      background: var(--hover-bg);
+      border-color: var(--primary-color);
+    }
     .folder-master > .folder-header .folder-title { margin-inline-end: auto; }
 
     .folder-items { display: flex; flex-direction: column; gap: 12px; }
@@ -468,8 +501,9 @@
       justify-content: center;
       text-align: center;
       gap: 10px;
-      min-height: 150px;
-      padding: 16px;
+      min-height: 160px;
+      padding: 20px 16px 16px;
+      margin-top: 4px;
     }
     /* المجلد المفتوح يبدأ سطراً جديداً ويمتد ليكمل خانات الصف:
        (عدد عناصره + عدد الأعمدة التي تشغلها بطاقته) من مضاعفات عدد الأعمدة،
@@ -496,10 +530,10 @@
       width: 32px; height: 32px; font-size: 0.8rem;
     }
     .materials-list.grid-view.grouped .folder-group > .folder-header .folder-icon {
-      width: 48px; height: 48px; font-size: 1.35rem;
+      width: 52px; height: 52px; font-size: 1.4rem;
     }
     .materials-list.grid-view.grouped .folder-group > .folder-header .folder-title {
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     }
     .materials-list.grid-view.grouped .folder-group > .folder-header .folder-count {
@@ -507,7 +541,7 @@
     }
     .materials-list.grid-view.grouped .folder-group > .folder-header .folder-chevron {
       position: absolute;
-      top: 8px; inset-inline-start: 8px;
+      top: 10px; inset-inline-end: 8px;
       width: 26px; height: 26px; font-size: 0.7rem;
     }
 
@@ -540,8 +574,9 @@
       .view-toggle i { width: 32px; height: 32px; font-size: 0.9rem; }
 
       .folder-header { padding: 12px; gap: 10px; }
+      .folder-header::before { inset-inline-start: 12px; width: 48px; height: 10px; top: -8px; border-radius: 8px 8px 0 0; }
       .folder-title { font-size: 0.95rem; }
-      .folder-icon { width: 40px; height: 40px; font-size: 1.1rem; }
+      .folder-icon { width: 40px; height: 40px; font-size: 1.15rem; }
       .folder-chevron { width: 28px; height: 28px; font-size: 0.75rem; }
       .folder-body { padding-top: 10px; }
 
@@ -552,13 +587,19 @@
         gap: 12px;
       }
       .materials-list.grid-view.grouped .folder-group > .folder-header {
-        min-height: 120px; padding: 12px; gap: 8px;
+        min-height: 128px; padding: 16px 12px 12px; gap: 8px;
       }
       .materials-list.grid-view.grouped .folder-group > .folder-header .folder-icon {
-        width: 42px; height: 42px; font-size: 1.15rem;
+        width: 44px; height: 44px; font-size: 1.2rem;
       }
       .materials-list.grid-view.grouped .folder-group > .folder-header .folder-title {
-        font-size: 0.85rem;
+        font-size: 0.88rem;
+      }
+      .materials-list.grid-view.grouped .folder-group > .folder-header .folder-chevron {
+        top: 8px; inset-inline-end: 6px;
+      }
+      .folder-master > .folder-header {
+        padding: 12px 14px;
       }
     }
   </style>
