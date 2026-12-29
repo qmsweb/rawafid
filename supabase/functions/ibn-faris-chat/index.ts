@@ -52,6 +52,11 @@ const REWRITE_MAX_PRIOR_MESSAGES = 4;
 const SUMMARY_CACHE_LIMIT = 64;
 const MAX_OUTPUT_TOKENS = 2_500;
 const UPSTREAM_TIMEOUT_MS = 90_000;
+// قوة النموذج: السريع عملة واحدة، والمتوسط ثلاث عملات مع تفكير عميق ورد أطول.
+const POWER_COSTS = { fast: 1, medium: 3 } as const;
+type PowerLevel = keyof typeof POWER_COSTS;
+const MEDIUM_MAX_OUTPUT_TOKENS = 4_096;
+const MEDIUM_TIMEOUT_MS = 150_000;
 const RAG_TIMEOUT_MS = 10_000;
 const RAG_MATCH_COUNT = 6;
 const RAG_MIN_SCORE = 0.2;
@@ -3203,15 +3208,17 @@ function normalizeVoucherCode(value: unknown): string | null {
 async function releaseQuota(
   quotaKey: string,
   reservedCostUsd: number,
+  units = 1,
 ): Promise<void> {
   if (!admin) return;
   try {
-    await admin.rpc("ibnfaris_release_request_v2", {
+    await admin.rpc("ibnfaris_release_request_v3", {
       p_visitor_hash: quotaKey,
       p_reserved_cost_usd: Math.max(0, reservedCostUsd),
+      p_units: Math.max(1, Math.round(units)),
     });
   } catch (error) {
-    console.error("ibnfaris_release_request_v2 failed", error);
+    console.error("ibnfaris_release_request_v3 failed", error);
   }
 }
 
@@ -4318,6 +4325,12 @@ const BALANCED_ANSWER_PROMPT = [
   "- لا تكتب أرقام مراجع أو مقاطع بين قوسين مربعين مثل [1] في ردّك.",
 ].join("\n");
 
+const MEDIUM_POWER_PROMPT = [
+  "المستخدم اختار مستوى «متوسط»:",
+  "- فكّر في السؤال خطوة خطوة قبل الإجابة، وتحقّق من الوزن والقاعدة والنسبة.",
+  "- أجب بتفصيل أوفى من المعتاد: بيّن الوجه والقاعدة، وأضف مثالًا أو شاهدًا عند الحاجة، دون حشو.",
+].join("\n");
+
 const CONVERSATION_SUMMARY_PROMPT = [
   "ملخص المحادثة السابقة (ذاكرة سياقية):",
   "- استعن به لفهم الإحالات والمتابعات وما طُلب سابقًا، واعتمد على آخر الرسائل عند التعارض.",
@@ -4466,6 +4479,7 @@ function buildSystemPrompt(options: {
   heritageVerse?: boolean;
   maqayis?: boolean;
   toolsEnabled?: boolean;
+  power?: PowerLevel;
 }): string {
   // نضع التعليمات الثابتة أولًا حتى يستفيد مزوّد النموذج من تخزين البادئة
   // إن كان يدعمه، ثم يأتي السياق المتغير بعده.
@@ -4480,6 +4494,8 @@ function buildSystemPrompt(options: {
     `التاريخ الحالي في سلطنة عمان: ${today}. في الأسئلة الزمنية (المواعيد، الدرجات، الأنظمة، الإحصاءات) لا تخمّن، ووجّه المستخدم إلى المصدر الرسمي عند الحاجة.`,
     BALANCED_ANSWER_PROMPT,
   ];
+
+  if (options.power === "medium") sections.push(MEDIUM_POWER_PROMPT);
 
   if (options.toolsEnabled) {
     sections.push(TOOLS_PROMPT, GRADE_SCALE_PROMPT);
@@ -4589,6 +4605,7 @@ Deno.serve(async (request) => {
     capabilities?: unknown;
     code?: unknown;
     quiz?: unknown;
+    power?: unknown;
   } | null;
 
   if (body?.action === "publish-quiz") {
@@ -4768,17 +4785,21 @@ Deno.serve(async (request) => {
       (capabilities as Record<string, unknown>).tools === true,
   );
 
+  const power: PowerLevel = body?.power === "medium" ? "medium" : "fast";
+  const powerUnits = POWER_COSTS[power];
+
   const reservedCostUsd = estimateRequestCost(inputMessages);
   const globalSettings = await readGlobalSettings();
 
   let quota: QuotaSnapshot | null = null;
   try {
-    const { data, error } = await admin.rpc("ibnfaris_reserve_request_v2", {
+    const { data, error } = await admin.rpc("ibnfaris_reserve_request_v3", {
       p_visitor_hash: quotaKey,
       p_visitor_limit: USER_DAILY_LIMIT,
       p_global_limit: globalSettings.globalLimit,
       p_global_budget_usd: globalSettings.globalBudgetUsd,
       p_estimated_cost_usd: reservedCostUsd,
+      p_units: powerUnits,
     });
 
     if (error) throw error;
@@ -4852,7 +4873,7 @@ Deno.serve(async (request) => {
   const releaseOnce = async () => {
     if (released) return;
     released = true;
-    await releaseQuota(quotaKey, reservedCostUsd);
+    await releaseQuota(quotaKey, reservedCostUsd, powerUnits);
   };
 
   const upstreamController = new AbortController();
@@ -5285,6 +5306,7 @@ Deno.serve(async (request) => {
         heritageVerse: heritageVerseQuestion,
         maqayis: Boolean(maqayisChunk),
         toolsEnabled: clientToolsEnabled,
+        power,
       });
 
       if (debugTimings) {
@@ -5316,12 +5338,17 @@ Deno.serve(async (request) => {
         return;
       }
 
-      send({ type: "status", text: "أصوغ الإجابة…" });
+      send({
+        type: "status",
+        text: power === "medium"
+          ? "أفكّر بعمق وأصوغ الإجابة…"
+          : "أصوغ الإجابة…",
+      });
 
       timeoutTimer = setTimeout(() => {
         upstreamTimedOut = true;
         upstreamController.abort();
-      }, UPSTREAM_TIMEOUT_MS);
+      }, power === "medium" ? MEDIUM_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS);
 
       let upstream: Response;
       try {
@@ -5337,9 +5364,15 @@ Deno.serve(async (request) => {
             model: DEEPSEEK_MODEL,
             stream: true,
             stream_options: { include_usage: true },
-            max_tokens: MAX_OUTPUT_TOKENS,
+            max_tokens:
+              power === "medium"
+                ? MEDIUM_MAX_OUTPUT_TOKENS
+                : MAX_OUTPUT_TOKENS,
             temperature: 0,
-            thinking: { type: "disabled" },
+            thinking:
+              power === "medium"
+                ? { type: "enabled" }
+                : { type: "disabled" },
             messages: [
               { role: "system", content: systemPrompt },
               ...messages,
