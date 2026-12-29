@@ -24,6 +24,13 @@ import {
   IBNAFARIS_VOICE_PROMPT,
   MAQAYIS_PROMPT,
 } from "./prompts.ts";
+import { routeQuestion, type RoutePlan } from "./router.ts";
+import {
+  AGENT_TOOLS,
+  cleanArg,
+  parseToolArguments,
+  type AgentToolCall,
+} from "./agent-tools.ts";
 
 const DEFAULT_ORIGINS = [
   "https://ibnfaris.com",
@@ -3450,6 +3457,12 @@ async function retrieveKnowledge(
     const embedding = await embedQuery(question);
     if (timings) timings.embed = Math.round(performance.now() - embedStarted);
 
+    // بلا متجه استعلام لا يمكن البحث المتجهي: نتجاوز النداء بدل انتظار المهلة.
+    if (!embedding || !Array.isArray(embedding) || embedding.length === 0) {
+      console.warn("rag_embedding_unavailable");
+      return [];
+    }
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), RAG_TIMEOUT_MS);
 
@@ -4480,6 +4493,7 @@ function buildSystemPrompt(options: {
   maqayis?: boolean;
   toolsEnabled?: boolean;
   power?: PowerLevel;
+  route?: RoutePlan | null;
 }): string {
   // نضع التعليمات الثابتة أولًا حتى يستفيد مزوّد النموذج من تخزين البادئة
   // إن كان يدعمه، ثم يأتي السياق المتغير بعده.
@@ -4497,7 +4511,14 @@ function buildSystemPrompt(options: {
 
   if (options.power === "medium") sections.push(MEDIUM_POWER_PROMPT);
 
-  if (options.toolsEnabled) {
+  const route = options.route ?? null;
+  const toolsAllowedByRoute =
+    !route ||
+    route.tool !== null ||
+    route.intent === "tool" ||
+    route.intent === "study" ||
+    route.intent === "platform";
+  if (options.toolsEnabled && toolsAllowedByRoute) {
     sections.push(TOOLS_PROMPT, GRADE_SCALE_PROMPT);
   }
 
@@ -4975,6 +4996,47 @@ Deno.serve(async (request) => {
         auxiliaryUsage,
       );
       mark("rewrite");
+
+      // الموجّه: نداء رخيص واحد يحدّد النطاق والمصادر المطلوبة والأداة.
+      const priorTurns = messages
+        .slice(0, -1)
+        .slice(-2)
+        .map((message) => `${message.role}: ${message.content.slice(0, 300)}`)
+        .join("\n");
+      const route = await routeQuestion({
+        question,
+        conversationSnippet:
+          [conversationSummary, priorTurns].filter(Boolean).join("\n").slice(0, 900) || undefined,
+        pageLine: describePageForScope(pageContextInput) ?? undefined,
+        apiKey: DEEPSEEK_API_KEY,
+        apiUrl: DEEPSEEK_API_URL,
+        model: DEEPSEEK_MODEL,
+        addUsage: (usage) => addUsage(auxiliaryUsage, usage),
+      });
+      // خطاف اختبار داخلي: يجبر تفريغ needs لتجربة الأدوات الأصلية.
+      if (
+        route &&
+        debugTimings &&
+        request.headers.get("x-ibnfaris-tools") === "force"
+      ) {
+        route.needs = [];
+      }
+      mark("route");
+      if (debugTimings) {
+        send({
+          type: "debug",
+          route: route
+            ? {
+                intent: route.intent,
+                scope: route.scope,
+                needs: route.needs,
+                tool: route.tool,
+                root: route.root,
+              }
+            : null,
+        });
+      }
+
       const pageDeicticQuestion = isPageDeicticQuestion(question);
       const pageScopeFastPath =
         pageDeicticQuestion ||
@@ -5041,12 +5103,16 @@ Deno.serve(async (request) => {
       ] = await Promise.all([
         fastScope
           ? Promise.resolve<"in" | "out" | "unclear">("in")
-          : classifyScope(
-              question,
-              buildScopeContext(messages),
-              pageContextInput,
-              auxiliaryUsage,
-            ),
+          : route
+            ? Promise.resolve<"in" | "out" | "unclear">(
+                route.scope === "out" ? "out" : "in",
+              )
+            : classifyScope(
+                question,
+                buildScopeContext(messages),
+                pageContextInput,
+                auxiliaryUsage,
+              ),
         resolvePageContext(pageContextInput, requestSiteUrl),
         loadProfiles(requestSiteUrl),
         loadMaterialsIndex(requestSiteUrl),
@@ -5149,15 +5215,27 @@ Deno.serve(async (request) => {
 
       // الترتيب: روافد أولًا، فإن لم يوجد تطابق قوي فـ RAG، ثم الويب لاحقًا.
       // نبقي روافد وخطة الدراسة متوازيين، ثم نستدعي RAG فقط عند الحاجة.
+      const routeNeeds = route?.needs ?? null;
+      const routeWants = (need: string) =>
+        !routeNeeds || routeNeeds.includes(need as never);
+      // الموجّه قد يستغني عن جلب روافد مسبقًا؛ تبقى الأدوات قادرة على جلبها لاحقًا.
+      const skipRawafid =
+        Boolean(routeNeeds) &&
+        !routeNeeds!.includes("rawafid") &&
+        !pageContextInput &&
+        !siteSelfQuestion &&
+        !filmQuestion;
       const [rawafid, studyPlanPrompt] = await Promise.all([
-        retrieveRawafidContext(
-          rawafidQuestion,
-          page,
-          courseCode,
-          courseData,
-          requestSiteUrl,
-          pageScopedQuestion,
-        ),
+        skipRawafid
+          ? Promise.resolve({ context: "", snippets: [] as RawafidSnippet[] })
+          : retrieveRawafidContext(
+              rawafidQuestion,
+              page,
+              courseCode,
+              courseData,
+              requestSiteUrl,
+              pageScopedQuestion,
+            ),
         buildStudyPlanPrompt(retrievalQuestion, page, requestSiteUrl),
       ]);
       const rawafidContext = rawafid.context;
@@ -5187,7 +5265,8 @@ Deno.serve(async (request) => {
       mark("rawafid");
 
       let chunks: KnowledgeChunk[] = [];
-      if (!rawafidStrong && !skipExternalSources && !siteSelfQuestion) {
+      const routeWantsBooks = routeWants("books") || routeWants("maqayis");
+      if (!rawafidStrong && !skipExternalSources && !siteSelfQuestion && routeWantsBooks) {
         const candidates = await retrieveKnowledge(
           retrievalQuestion,
           debugTimings ? timings : undefined,
@@ -5198,7 +5277,7 @@ Deno.serve(async (request) => {
 
       const explicitRoot = skipExternalSources
         ? null
-        : explicitRootEarly ?? extractExplicitRoot(question);
+        : explicitRootEarly ?? extractExplicitRoot(question) ?? (route?.root || null);
       let maqayisChunk: KnowledgeChunk | null = null;
       if (explicitRoot && admin) {
         try {
@@ -5235,7 +5314,13 @@ Deno.serve(async (request) => {
       } else if (heritageVerseQuestion) {
         // لا نبحث في الويب عن أبيات تراثية؛ snippets الويب لا تثبت النسبة،
         // ويُكتفى بتعليمات التحقق والتصريح بالإنشاء عند عدم التيقن.
-      } else {
+      } else if (
+        !routeNeeds ||
+        routeNeeds.includes("web") ||
+        routeNeeds.some((need) =>
+          need === "books" || need === "maqayis" || need === "rawafid"
+        )
+      ) {
         send({ type: "status", text: "أبحث عن مصادر إضافية…" });
         webResults = await searchWeb(retrievalQuestion);
         if (webResults.length > 0) {
@@ -5307,6 +5392,7 @@ Deno.serve(async (request) => {
         maqayis: Boolean(maqayisChunk),
         toolsEnabled: clientToolsEnabled,
         power,
+        route,
       });
 
       if (debugTimings) {
@@ -5350,232 +5436,420 @@ Deno.serve(async (request) => {
         upstreamController.abort();
       }, power === "medium" ? MEDIUM_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS);
 
-      let upstream: Response;
-      try {
-        upstream = await fetch(DEEPSEEK_API_URL, {
-          method: "POST",
-          signal: upstreamController.signal,
-          headers: {
-            Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
-            "Content-Type": "application/json",
-            Accept: "text/event-stream",
-          },
-          body: JSON.stringify({
-            model: DEEPSEEK_MODEL,
-            stream: true,
-            stream_options: { include_usage: true },
-            max_tokens:
-              power === "medium"
-                ? MEDIUM_MAX_OUTPUT_TOKENS
-                : MAX_OUTPUT_TOKENS,
-            temperature: 0,
-            thinking:
-              power === "medium"
-                ? { type: "enabled" }
-                : { type: "disabled" },
-            messages: [
-              { role: "system", content: systemPrompt },
-              ...messages,
-            ],
-          }),
-        });
-      } catch (error) {
-        console.error("deepseek_fetch_failed", error);
-        await finishWithError(
-          upstreamTimedOut
-            ? "تأخّرت خدمة الذكاء الاصطناعي. حاول مرة أخرى."
-            : "تعذّر الوصول إلى خدمة الذكاء الاصطناعي.",
-        );
-        return;
-      }
+      let streamError = false;
 
-      const upstreamBody = upstream.body;
+      // ----------------------------------------------------------
+      // توليد الإجابة — جولتا أدوات أصلية (Function Calling) بحد أقصى جولتين
+      // ----------------------------------------------------------
+      const chatMessages: Array<Record<string, unknown>> = [
+        { role: "system", content: systemPrompt },
+        ...messages.map((message) => ({ role: message.role, content: message.content })),
+      ];
 
-      if (!upstream.ok || !upstreamBody) {
-        const detail = await upstream.text().catch(() => "");
-        console.error(
-          "deepseek_upstream_error",
-          upstream.status,
-          detail.slice(0, 500),
-        );
-        await finishWithError(
-          `فشل الطلب من DeepSeek (${upstream.status}). حاول مرة أخرى.`,
-        );
-        return;
-      }
-
-      const upstreamReader = upstreamBody.getReader();
-      reader = upstreamReader;
-      mark("upstream");
-
-      // نحتفظ بآخر جزء صغير من النص حتى نتأكد أنه ليس بداية كتلة أداة، ثم
-      // نحتجز كتلة الأداة كاملة لتصحيح بياناتها قبل إرسالها إلى الواجهة.
+      const agentTools = route ? AGENT_TOOLS : null;
+      const MAX_AGENT_STEPS = 2;
       const TOOL_FENCE_START = /```(?:ibnfaris-tool|ibn-faris-tool|tool-json)/i;
       const STREAM_HOLD_CHARS = 48;
       let answerBuffer = "";
       let toolBuffer = "";
       let insideTool = false;
-      // نحتفظ بنص الإجابة كاملًا لفحص التسريب وتنقية المصادر بعد اكتمال البث.
       let fullAnswer = "";
 
-      const handleLine = (rawLine: string) => {
-        const line = rawLine.trim();
-        if (!line.startsWith("data:")) return;
-
-        const data = line.slice(5).trim();
-        if (!data || data === "[DONE]") return;
-
-        let parsed: {
-          choices?: Array<{
-            delta?: {
-              content?: unknown;
-              reasoning_content?: unknown;
-              reasoning?: unknown;
-            };
-            finish_reason?: unknown;
-          }>;
-          usage?: {
-            prompt_tokens?: unknown;
-            completion_tokens?: unknown;
-            prompt_cache_hit_tokens?: unknown;
-            prompt_cache_miss_tokens?: unknown;
-          };
-          error?: { message?: unknown };
-        };
-
+      // تنفيذ أداة طلبها النموذج (استرجاع من الخادم) ودمج نتائجها في المصادر.
+      const executeAgentTool = async (call: AgentToolCall): Promise<string> => {
+        const args = parseToolArguments(call.argumentsJson);
         try {
-          parsed = JSON.parse(data) as typeof parsed;
-        } catch {
-          return;
-        }
-
-        if (parsed.error && typeof parsed.error === "object") {
-          const message =
-            typeof parsed.error.message === "string"
-              ? parsed.error.message
-              : "حدث خطأ من مزوّد الذكاء الاصطناعي.";
-          send({ type: "error", error: message });
-          return;
-        }
-
-        if (parsed.usage && typeof parsed.usage === "object") {
-          const prompt = Number(parsed.usage.prompt_tokens);
-          const completion = Number(parsed.usage.completion_tokens);
-          if (Number.isFinite(prompt)) promptTokens = Math.max(0, prompt);
-          if (Number.isFinite(completion)) {
-            completionTokens = Math.max(0, completion);
+          if (call.name === "search_maqayis") {
+            const root = normalizeRootLetters(cleanArg(args.root, 20));
+            if (!root) return "لم يُحدَّد جذر صالح.";
+            if (!admin) return "تعذّر الوصول إلى قاعدة المعاجم.";
+            const { data } = await admin.rpc("lookup_maqayis_root", { p_root: root });
+            const row = Array.isArray(data) ? data[0] : null;
+            if (!row?.content) return `لا توجد مادة للجذر «${root}» في مقاييس اللغة.`;
+            const chunk: KnowledgeChunk = {
+              id: Number(row.id),
+              book: String(row.book),
+              chapter: row.chapter ?? null,
+              page: row.page ?? null,
+              content: String(row.content),
+              score: 99,
+            };
+            if (!chunks.some((item) => item.id === chunk.id)) chunks.unshift(chunk);
+            console.log("agent_tool", call.name, { root });
+            if (debugTimings) send({ type: "debug", tool: call.name, args: { root }, found: true });
+            return `الكتاب: ${chunk.book}\n${chunk.content}`;
           }
-          addUsage(mainUsage, parsed.usage);
-        }
 
-        const delta = parsed.choices?.[0]?.delta;
-
-        const thinking = delta?.reasoning_content ?? delta?.reasoning;
-        if (typeof thinking === "string" && thinking.length > 0) {
-          thinkingChars += thinking.length;
-          send({ type: "thinking", text: thinking });
-        }
-
-        const content = delta?.content;
-        if (typeof content === "string" && content.length > 0) {
-          if (answerChars === 0) mark("firstToken");
-          answerChars += content.length;
-          fullAnswer += content;
-
-          if (insideTool) {
-            toolBuffer += content;
-          } else {
-            answerBuffer += content;
-            const fenceIndex = answerBuffer.search(TOOL_FENCE_START);
-
-            if (fenceIndex !== -1) {
-              const before = answerBuffer.slice(0, fenceIndex);
-              if (before) send({ type: "answer", text: before });
-              toolBuffer = answerBuffer.slice(fenceIndex);
-              answerBuffer = "";
-              insideTool = true;
-            } else if (answerBuffer.length > STREAM_HOLD_CHARS) {
-              const cut = answerBuffer.length - STREAM_HOLD_CHARS;
-              const ready = answerBuffer.slice(0, cut);
-              answerBuffer = answerBuffer.slice(cut);
-              if (ready) send({ type: "answer", text: ready });
-            }
+          if (call.name === "search_books") {
+            const query = cleanArg(args.query, 200);
+            if (!query) return "استعلام فارغ.";
+            const found = await retrieveKnowledge(query);
+            const fresh = found.filter((item) => !chunks.some((existing) => existing.id === item.id));
+            chunks.push(...fresh.slice(0, 4));
+            console.log("agent_tool", call.name, { count: found.length });
+            if (debugTimings) send({ type: "debug", tool: call.name, args: { query }, found: found.length });
+            if (chunks.length === 0) return "لم تُوجد مقاطع مطابقة في الكتب المفهرسة.";
+            return formatKnowledgeContext(fresh.length ? fresh.slice(0, 4) : chunks.slice(0, 4));
           }
+
+          if (call.name === "search_rawafid") {
+            const query = cleanArg(args.query, 200);
+            if (!query) return "استعلام فارغ.";
+            const result = await retrieveRawafidContext(
+              query,
+              page,
+              courseCode,
+              courseData,
+              requestSiteUrl,
+              false,
+            );
+            const fresh = result.snippets.filter(
+              (snippet) =>
+                !rawafid.snippets.some(
+                  (existing) => existing.source === snippet.source && existing.title === snippet.title,
+                ),
+            );
+            rawafid.snippets.push(...fresh.slice(0, 3));
+            console.log("agent_tool", call.name, { count: result.snippets.length });
+            if (fresh.length === 0) return "لم تُوجد مقاطع مطابقة في محتوى روافد.";
+            return fresh
+              .slice(0, 3)
+              .map((snippet) => `[${snippet.source}] ${snippet.title}\n${snippet.text}`)
+              .join("\n\n");
+          }
+
+          if (call.name === "web_search") {
+            const query = cleanArg(args.query, 200);
+            if (!query) return "استعلام فارغ.";
+            const results = await searchWeb(query);
+            const fresh = results.filter((result) => !webResults.some((existing) => existing.url === result.url));
+            webResults.push(...fresh.slice(0, 3));
+            console.log("agent_tool", call.name, { count: results.length });
+            if (results.length === 0) return "لم تُوجد نتائج من الويب.";
+            return formatWebSearchContext(fresh.length ? fresh.slice(0, 3) : results.slice(0, 3));
+          }
+        } catch (error) {
+          console.error("agent_tool_failed", call.name, error);
+          return "تعذّر تنفيذ البحث المطلوب.";
         }
+        return "أداة غير معروفة.";
       };
 
-      let buffer = "";
-      let streamError = false;
-
       try {
-        while (true) {
-          const { done, value } = await upstreamReader.read();
-          if (done) break;
+        let streamFailed = false;
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
-
-          for (const line of lines) handleLine(line);
-        }
-
-        buffer += decoder.decode();
-        if (buffer.trim()) handleLine(buffer);
-
-        // نرسل ما تبقّى بعد انتهاء الدفق: النص العادي المؤجل، أو كتلة الأداة
-        // بعد تصحيحها من بيانات الخطة.
-        if (insideTool) {
-          let sanitized = toolBuffer;
+        for (let step = 0; step < MAX_AGENT_STEPS; step += 1) {
+          const allowTools = Boolean(agentTools) && step < MAX_AGENT_STEPS - 1;
+          let upstream: Response;
           try {
-            sanitized = await sanitizeToolBlocks(
-              toolBuffer,
-              retrievalQuestion,
-              page,
-              requestSiteUrl,
-            );
-            sanitized = sanitizeQuizBlocks(sanitized);
+            upstream = await fetch(DEEPSEEK_API_URL, {
+              method: "POST",
+              signal: upstreamController.signal,
+              headers: {
+                Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+                "Content-Type": "application/json",
+                Accept: "text/event-stream",
+              },
+              body: JSON.stringify({
+                model: DEEPSEEK_MODEL,
+                stream: true,
+                stream_options: { include_usage: true },
+                max_tokens:
+                  power === "medium"
+                    ? MEDIUM_MAX_OUTPUT_TOKENS
+                    : MAX_OUTPUT_TOKENS,
+                temperature: 0,
+                thinking:
+                  power === "medium"
+                    ? { type: "enabled" }
+                    : { type: "disabled" },
+                ...(allowTools ? { tools: agentTools, tool_choice: "auto" } : {}),
+                messages: chatMessages,
+              }),
+            });
           } catch (error) {
-            console.error("tool_sanitize_failed", error);
+            console.error("deepseek_fetch_failed", error);
+            await finishWithError(
+              upstreamTimedOut
+                ? "تأخّرت خدمة الذكاء الاصطناعي. حاول مرة أخرى."
+                : "تعذّر الوصول إلى خدمة الذكاء الاصطناعي.",
+            );
+            return;
           }
-          if (sanitized) send({ type: "answer", text: sanitized });
-        } else if (answerBuffer) {
-          send({ type: "answer", text: answerBuffer });
-          answerBuffer = "";
+
+          if (!upstream.ok || !upstream.body) {
+            const detail = await upstream.text().catch(() => "");
+            console.error(
+              "deepseek_upstream_error",
+              upstream.status,
+              detail.slice(0, 500),
+            );
+            await finishWithError(
+              `فشل الطلب من DeepSeek (${upstream.status}). حاول مرة أخرى.`,
+            );
+            return;
+          }
+
+          const upstreamReader = upstream.body.getReader();
+          reader = upstreamReader;
+          mark(step === 0 ? "upstream" : "upstream2");
+
+          const toolCalls: Array<{ index: number; id: string; name: string; argumentsJson: string }> = [];
+
+          const handleLine = (rawLine: string) => {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) return;
+
+            const data = line.slice(5).trim();
+            if (!data || data === "[DONE]") return;
+
+            let parsed: {
+              choices?: Array<{
+                delta?: {
+                  content?: unknown;
+                  reasoning_content?: unknown;
+                  reasoning?: unknown;
+                  tool_calls?: Array<{
+                    index?: unknown;
+                    id?: unknown;
+                    function?: { name?: unknown; arguments?: unknown };
+                  }>;
+                };
+                finish_reason?: unknown;
+              }>;
+              usage?: {
+                prompt_tokens?: unknown;
+                completion_tokens?: unknown;
+                prompt_cache_hit_tokens?: unknown;
+                prompt_cache_miss_tokens?: unknown;
+              };
+              error?: { message?: unknown };
+            };
+
+            try {
+              parsed = JSON.parse(data) as typeof parsed;
+            } catch {
+              return;
+            }
+
+            if (parsed.error && typeof parsed.error === "object") {
+              const message =
+                typeof parsed.error.message === "string"
+                  ? parsed.error.message
+                  : "حدث خطأ من مزوّد الذكاء الاصطناعي.";
+              send({ type: "error", error: message });
+              return;
+            }
+
+            if (parsed.usage && typeof parsed.usage === "object") {
+              const prompt = Number(parsed.usage.prompt_tokens);
+              const completion = Number(parsed.usage.completion_tokens);
+              if (Number.isFinite(prompt)) promptTokens += Math.max(0, prompt);
+              if (Number.isFinite(completion)) {
+                completionTokens += Math.max(0, completion);
+              }
+              addUsage(mainUsage, parsed.usage);
+            }
+
+            const delta = parsed.choices?.[0]?.delta;
+
+            if (Array.isArray(delta?.tool_calls)) {
+              for (const fragment of delta.tool_calls) {
+                const rawIndex = Number(fragment.index);
+                const index = Number.isFinite(rawIndex) ? rawIndex : toolCalls.length;
+                let entry = toolCalls[index];
+                if (!entry) {
+                  entry = { index, id: "", name: "", argumentsJson: "" };
+                  toolCalls[index] = entry;
+                }
+                if (typeof fragment.id === "string" && fragment.id) entry.id = fragment.id;
+                const fn = fragment.function;
+                if (fn && typeof fn.name === "string" && fn.name) entry.name += fn.name;
+                if (fn && typeof fn.arguments === "string" && fn.arguments) {
+                  entry.argumentsJson += fn.arguments;
+                }
+              }
+            }
+
+            const thinking = delta?.reasoning_content ?? delta?.reasoning;
+            if (typeof thinking === "string" && thinking.length > 0) {
+              thinkingChars += thinking.length;
+              send({ type: "thinking", text: thinking });
+            }
+
+            const content = delta?.content;
+            if (typeof content === "string" && content.length > 0) {
+              if (answerChars === 0) mark("firstToken");
+              answerChars += content.length;
+              fullAnswer += content;
+
+              if (insideTool) {
+                toolBuffer += content;
+              } else {
+                answerBuffer += content;
+                const fenceIndex = answerBuffer.search(TOOL_FENCE_START);
+
+                if (fenceIndex !== -1) {
+                  const before = answerBuffer.slice(0, fenceIndex);
+                  if (before) send({ type: "answer", text: before });
+                  toolBuffer = answerBuffer.slice(fenceIndex);
+                  answerBuffer = "";
+                  insideTool = true;
+                } else if (answerBuffer.length > STREAM_HOLD_CHARS) {
+                  const cut = answerBuffer.length - STREAM_HOLD_CHARS;
+                  const ready = answerBuffer.slice(0, cut);
+                  answerBuffer = answerBuffer.slice(cut);
+                  if (ready) send({ type: "answer", text: ready });
+                }
+              }
+            }
+          };
+
+          let buffer = "";
+          let turnFailed = false;
+
+          try {
+            while (true) {
+              const { done, value } = await upstreamReader.read();
+              if (done) break;
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split("\n");
+              buffer = lines.pop() ?? "";
+
+              for (const line of lines) handleLine(line);
+            }
+
+            buffer += decoder.decode();
+            if (buffer.trim()) handleLine(buffer);
+          } catch (error) {
+            turnFailed = true;
+            streamError = true;
+            console.error("deepseek_stream_failed", error);
+
+            if (answerChars === 0) await releaseOnce();
+
+            if (!upstreamController.signal.aborted) {
+              send({
+                type: "error",
+                error: upstreamTimedOut
+                  ? "تأخّرت خدمة الذكاء الاصطناعي. حاول مرة أخرى."
+                  : "انقطع الاتصال بخدمة الذكاء الاصطناعي. حاول مرة أخرى.",
+              });
+            }
+          } finally {
+            try {
+              await upstreamReader.cancel();
+            } catch {
+              // القارئ مغلق مسبقاً.
+            }
+          }
+
+          if (turnFailed) {
+            streamFailed = true;
+            break;
+          }
+
+          // استدعاء أدوات: ننفّذها ثم نكمل جولة الإجابة النهائية.
+          if (toolCalls.length > 0 && allowTools) {
+            const validCalls = toolCalls.filter((call) => call.id && call.name);
+            if (validCalls.length === 0) {
+              streamFailed = true;
+              break;
+            }
+
+            chatMessages.push({
+              role: "assistant",
+              content: null,
+              tool_calls: validCalls.map((call) => ({
+                id: call.id,
+                type: "function",
+                function: { name: call.name, arguments: call.argumentsJson },
+              })),
+            });
+
+            send({ type: "status", text: "أتحقق من المصادر…" });
+            for (const call of validCalls.slice(0, 2)) {
+              const result = await executeAgentTool({
+                id: call.id,
+                name: call.name,
+                argumentsJson: call.argumentsJson,
+              });
+              chatMessages.push({ role: "tool", tool_call_id: call.id, content: result });
+            }
+            send({
+              type: "status",
+              text: power === "medium" ? "أكمل صياغة الإجابة…" : "أصوغ الإجابة…",
+            });
+            continue;
+          }
+
+          // لا استدعاءات أدوات: نرسل ما تبقّى بعد انتهاء الدفق (مع تنقية كتل الأدوات).
+          if (insideTool) {
+            let sanitized = toolBuffer;
+            try {
+              sanitized = await sanitizeToolBlocks(
+                toolBuffer,
+                retrievalQuestion,
+                page,
+                requestSiteUrl,
+              );
+              sanitized = sanitizeQuizBlocks(sanitized);
+            } catch (error) {
+              console.error("tool_sanitize_failed", error);
+            }
+            if (sanitized) send({ type: "answer", text: sanitized });
+          } else if (answerBuffer) {
+            send({ type: "answer", text: answerBuffer });
+            answerBuffer = "";
+          }
+          break;
         }
 
-        if (answerChars === 0) {
-          streamError = true;
-          if (!upstreamController.signal.aborted) {
+        if (!streamFailed) {
+          if (answerChars === 0) {
+            streamError = true;
+            if (!upstreamController.signal.aborted) {
+              send({
+                type: "error",
+                error: "لم يصل رد من النموذج. حاول مرة أخرى.",
+              });
+            }
+          }
+
+          if (answerChars > 0) {
+            // حارس التسريب قبل إعلان المصادر: الواجهة تستبدل نص الإجابة عند
+            // استقبال ungrounded.
+            if (containsPromptLeak(fullAnswer)) {
+              console.log("answer_leak_guard_triggered");
+              send({ type: "ungrounded", text: LEAK_GUARD_TEXT });
+            }
+
+            // نعيد بناء المصادر بعد أن قد تكون الأدوات أضافت مقاطع أو نتائج ويب.
+            const finalSourceInfo = buildSources({
+              chunks,
+              rawafidSnippets: rawafid.snippets,
+              webResults,
+              page,
+              hasPagePrompt: Boolean(pagePrompt),
+              usePageSource: pageDeicticQuestion || pageScopeFastPath,
+              siteSelf: siteSelfQuestion,
+              movieSources,
+            });
+            const usedSources = filterUsedSources({
+              sources: finalSourceInfo.sources,
+              answer: fullAnswer,
+              chunks,
+              rawafidSnippets: rawafid.snippets,
+              webResults,
+              movieSources,
+            });
             send({
-              type: "error",
-              error: "لم يصل رد من النموذج. حاول مرة أخرى.",
+              type: "sources",
+              sources: usedSources.sources,
+              grounding: usedSources.grounding,
             });
           }
-        }
-
-        if (answerChars > 0) {
-          // حارس التسريب قبل إعلان المصادر: الواجهة تستبدل نص الإجابة عند
-          // استقبال ungrounded.
-          if (containsPromptLeak(fullAnswer)) {
-            console.log("answer_leak_guard_triggered");
-            send({ type: "ungrounded", text: LEAK_GUARD_TEXT });
-          }
-
-          // المصادر الصادقة: نرسل بعد اكتمال النص قائمة من استُخدم فعلًا،
-          // والواجهة تعيد رسم المصادر عند كل حدث sources.
-          const usedSources = filterUsedSources({
-            sources: sourceInfo.sources,
-            answer: fullAnswer,
-            chunks,
-            rawafidSnippets: rawafid.snippets,
-            webResults,
-            movieSources,
-          });
-          send({
-            type: "sources",
-            sources: usedSources.sources,
-            grounding: usedSources.grounding,
-          });
         }
       } catch (error) {
         streamError = true;
