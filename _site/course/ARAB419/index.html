@@ -436,6 +436,40 @@
 
     .folder-items { display: flex; flex-direction: column; gap: 12px; }
 
+    /* === إشارة الاندراج داخل المجلد (وضع القائمة) ===
+       خط رأسي رفيع على الجهة الابتدائية يصل رأس المجلد بعناصره
+       مع إزاحة بسيطة للعناصر، ولا يغيّر شكل رأس المجلد نفسه */
+    .materials-list.grouped:not(.grid-view) .folder-group > .folder-body {
+      margin-inline-start: 18px;
+      padding-inline-start: 16px;
+      border-inline-start: 2px solid var(--border-color);
+      border-inline-start-color: color-mix(in srgb, var(--primary-color) 38%, transparent);
+    }
+
+    @media (max-width: 768px) {
+      .materials-list.grouped:not(.grid-view) .folder-group > .folder-body {
+        margin-inline-start: 14px;
+        padding-inline-start: 12px;
+      }
+    }
+
+    /* === إشارة الاندراج داخل المجلد (وضع الشبكة) ===
+       في الشبكة يصبح جسم المجلد display: contents فلا يمكن إحاطة العناصر
+       بإطار واحد؛ لذلك نمنح عناصر المجموعة المفتوحة خلفية وإطاراً خفيفين
+       مشتركين بلون النظام، من دون أي تأثير على التخطيط أو امتدادات الرأس */
+    .materials-list.grid-view.grouped .folder-group:not(.collapsed) > .folder-body .material-item:not(.special-card-style) {
+      background-color: var(--bg-card);
+      background-color: color-mix(in srgb, var(--primary-color) 8%, var(--bg-card));
+      border-color: var(--border-color);
+      border-color: color-mix(in srgb, var(--primary-color) 35%, var(--border-color));
+    }
+    .materials-list.grid-view.grouped .folder-group:not(.collapsed) > .folder-body .material-item:not(.special-card-style):hover {
+      border-color: var(--primary-color);
+    }
+    .materials-list.grid-view.grouped .folder-group:not(.collapsed) > .folder-body .material-item.special-card-style {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent);
+    }
+
     /* فاصل شبكي قبل كل مجموعة مجلدات: يظهر في وضع الشبكة فقط
        ويصنع سطراً فارغاً فيتضاعف الفراغ بين المجموعات */
     .folder-gap { display: none; }
