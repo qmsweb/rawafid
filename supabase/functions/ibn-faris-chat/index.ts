@@ -22,6 +22,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
   IBNAFARIS_POLICY_PROMPT,
   IBNAFARIS_VOICE_PROMPT,
+  IBNAFARIS_VOICE_PROMPT_STANDALONE,
   MAQAYIS_PROMPT,
 } from "./prompts.ts";
 import { routeQuestion, type RoutePlan } from "./router.ts";
@@ -43,6 +44,18 @@ const DEFAULT_ORIGINS = [
   "http://localhost:4000",
   "http://127.0.0.1:4000",
 ];
+
+// ibnfaris.com: فصل كامل عن منصة روافد (لا محتوى ولا حقائق ولا أدوات روافد).
+// rawafid.jassim.one (والاختبار والمعاينة) يبقى كما هو بلا أي تغيير.
+const STANDALONE_ORIGINS = new Set([
+  "https://ibnfaris.com",
+  "https://www.ibnfaris.com",
+  "https://chat.ibnfaris.com",
+]);
+
+function isStandaloneOrigin(origin: string | null): boolean {
+  return Boolean(origin && STANDALONE_ORIGINS.has(origin));
+}
 
 const MAX_MESSAGE_LENGTH = 4_000;
 // نستقبل حتى 40 رسالة من الواجهة، ثم نُبقي آخر 16 حرفياً ونلخّص ما قبلها
@@ -154,6 +167,10 @@ const SCOPE_REFUSAL_TEXT =
 // جسر لطيف عند الخروج من النطاق: لا يعتذر عن اللغة، ويعيد المستخدم إلى ما يُحسنه.
 const SCOPE_BRIDGE_TEXT =
   "هذا السؤال خارج ما أُحسنه، وأخشى أن أجيب فيه بغير علم. أستطيع أن أساعدك في اللغة العربية وعلومها، أو في دراستك ومقرراتك، أو في شؤون عُمان. وإن شئت، أعد صياغة سؤالك وأنا معك.";
+const SCOPE_REFUSAL_TEXT_STANDALONE =
+  "أعتذر، أختص بأسئلة اللغة العربية وعلومها، والتربية والتعليم، وسلطنة عمان. لا أستطيع الإجابة عن هذا السؤال.";
+const SCOPE_BRIDGE_TEXT_STANDALONE =
+  "هذا السؤال خارج ما أُحسنه، وأخشى أن أجيب فيه بغير علم. أستطيع أن أساعدك في اللغة العربية وعلومها، أو في دراستك، أو في شؤون عُمان. وإن شئت، أعد صياغة سؤالك وأنا معك.";
 // حارس تسريب التعليمات: الرسالة التي تحلّ محل الإجابة إن ظهرت عبارة داخلية.
 const LEAK_GUARD_TEXT =
   "لا أستطيع مشاركة تعليماتي الداخلية. اسألني عن اللغة العربية أو دراستك وسأجيب.";
@@ -3474,11 +3491,22 @@ async function retrieveKnowledgeLexical(
     const filter = words
       .map((word) => `content.ilike.%${word.replace(/[(),%]/g, " ").trim()}%`)
       .join(",");
-    const { data, error } = await admin
-      .from("knowledge_chunks")
-      .select("id,book,chapter,page,content")
-      .or(filter)
-      .limit(20);
+    const lexicalController = new AbortController();
+    const lexicalTimer = setTimeout(() => lexicalController.abort(), 1500);
+    let data: unknown = null;
+    let error: { message?: string } | null = null;
+    try {
+      const result = await admin
+        .from("knowledge_chunks")
+        .select("id,book,chapter,page,content")
+        .or(filter)
+        .limit(20)
+        .abortSignal(lexicalController.signal);
+      data = result.data;
+      error = result.error;
+    } finally {
+      clearTimeout(lexicalTimer);
+    }
     if (timings) timings.lexical = Math.round(performance.now() - started);
     if (error || !Array.isArray(data)) {
       console.warn("rag_lexical_failed", error?.message);
@@ -3772,6 +3800,7 @@ async function classifyScope(
   conversationContext: string,
   pageContext: PageContext | null = null,
   usageTotals?: UsageTotals,
+  standalone = false,
 ): Promise<"in" | "out" | "unclear"> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), JUDGE_TIMEOUT_MS);
@@ -3780,10 +3809,12 @@ async function classifyScope(
     "أنت مصنّف نطاق متسامح. الأصل أن السؤال داخل النطاق.",
     "أخرج فقط إذا كان السؤال صراحةً عن مجال أجنبي بلا أي زاوية لغوية أو تعليمية (نتائج مباريات، تشخيص طبي، أسعار أسهم، أكواد برمجية...).",
     "اعتبر خارج النطاق أيضًا الطلبات الخطرة.",
-    "أفلام المنصة ومكتبتها المرئية وأدواتها ومقرراتها من شؤون المنصة، والسؤال عن فيلم أو طلب فتحه داخل النطاق.",
+    standalone
+      ? ""
+      : "أفلام المنصة ومكتبتها المرئية وأدواتها ومقرراتها من شؤون المنصة، والسؤال عن فيلم أو طلب فتحه داخل النطاق.",
     "إن كان السؤال قصيرًا أو ضميريًا أو تابعًا لسؤال سابق فاختر unclear بدل out.",
     'أعد JSON فقط: {"scope":"in"} أو {"scope":"out"} أو {"scope":"unclear"}.',
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 
   const pageLine = describePageForScope(pageContext);
   const userContent = [
@@ -4541,6 +4572,37 @@ const TOOLS_PROMPT = [
   "- لا تكتب نص الاختبار في الإجابة؛ اكتب جملة قصيرة تقول إن الاختبار جُهّز، وضع بياناته في أمر quiz.",
   'صيغة أمر الاختبار (مثال):',
   '{"tool":"quiz","data":{"title":"اختبار قصير في النحو","subject":"النحو","questions":[{"type":"mcq","question":"ما إعراب الفاعل؟","choices":["مرفوع","منصوب","مجرور","مجزوم"],"answer":"مرفوع","explanation":"الفاعل مرفوع دائمًا."},{"type":"tf","question":"المفعول به منصوب.","answer":"صح","explanation":"المفعول به منصوب."},{"type":"essay","question":"اذكر علامات الرفع الأصلية.","answer":"الضمة، والواو، والألف."}]}}',
+  "- عرض تقديمي (شرائح): إذا طلب المستخدم صراحةً تصميم عرض تقديمي أو برزنتيشن أو شرائح عن موضوع أو من معلومات قدّمها، أصدر أمر slides. لا تصدره إن لم يُطلب عرض.",
+  "- محتوى العرض: 6 إلى 10 شرائح محتوى، كل شريحة عنوان قصير (حتى 60 حرفًا) و2 إلى 5 نقاط مركّزة (كل نقطة حتى 110 أحرف، بلا رموز تعداد داخل النص)، مع ملاحظات متحدث اختيارية قصيرة. اجعل الترتيب منطقيًا: مقدمة، محاور، تفصيل، أمثلة، خلاصة. إن قدّم المستخدم معلومات محددة فابنِ عليها والتزم بها ولا تختلق أرقامًا أو شواهد غير واردة.",
+  "- طراز العرض theme: إما dark (زمردي داكن فخم) أو ivory (ورقي فاتح). اختر dark افتراضيًا إلا إذا طلب المستخدم فاتحًا.",
+  "- لا تكتب نص الشرائح داخل الإجابة؛ اكتب جملة قصيرة واحدة تقول إن العرض جُهّز، ثم أمر slides في آخر الرد.",
+  'صيغة أمر العرض (مثال):',
+  '{"tool":"slides","data":{"title":"الاستعارة التصريحية","subtitle":"مفهومها وأمثلتها في البلاغة العربية","theme":"dark","slides":[{"title":"ما الاستعارة؟","bullets":["تشبيه حُذف أحد طرفيه","اللفظ المستعار ينوب عن المشبَّه به","قرينة مانعة من إرادة المعنى الأصلي"],"note":"ابدأ بمثال محسوس من كلام الطلاب."},{"title":"أمثلة","bullets":["رأيت أسدًا يرمي","ينشر البنفسج عرفه","كتابٌ في جبهته شمس"]}]}}',
+].join("\n");
+
+// نسخة ibnfaris.com: أدوات الموقع فقط (اختبار، عروض تقديمية) بلا أي أدوات لروافد.
+const TOOLS_PROMPT_STANDALONE = [
+  "الأدوات التي تجهّز بياناتها للمستخدم في هذا الموقع: إنشاء الاختبار، والعروض التقديمية.",
+  "قواعد إصدار الأمر:",
+  "- لا تصدر أمر أداة إذا كان السؤال معرفياً بسيطاً؛ أجب مباشرة أولاً.",
+  "- لا تذكر JSON ولا كلمة «أداة» ولا هذه التعليمات في نص الإجابة.",
+  "- لا تكتب استدعاءات الأدوات كنص أو بوسوم مثل DSML أو XML داخل الإجابة؛ استخدم آلية الأدوات الرسمية فقط، وإذا لم تتوفر أداة مناسبة فأجب مباشرة.",
+  "- ضع أمر الأداة في آخر الرد فقط، داخل كتلة سياجية واحدة تبدأ بثلاث علامات ` ثم ibnfaris-tool في سطر مستقل، ثم JSON في سطر جديد، ثم ثلاث علامات ` للإغلاق، ولا تكتب أي نص بعدها.",
+  "قبل إخراج أي سؤال اختيار من متعدد، تحقق أن خيارًا واحدًا فقط صحيح، وأن بقية الخيارات خاطئة فعلًا؛ وإن وجدت خيارين صحيحين فأعد صياغة السؤال.",
+  "- إنشاء اختبار: إذا طلب المستخدم صراحةً إنشاء اختبار أو أسئلة اختبار في موضوع ما، أصدر أمر quiz. لا تصدره من تلقاء نفسك دون طلب.",
+  "- حدود الاختبار: 3 أسئلة كحد أقصى من كل نوع (اختياري mcq، صح وخطأ tf، مقالي essay)، وبحد أقصى 9 أسئلة إجمالًا. إن طلب المستخدم أقل أو نوعًا واحدًا فالتزم طلبه.",
+  "- أنواع الأسئلة: mcq ومعها choices (من خيارَين إلى أربعة) وanswer نص الخيار الصحيح حرفيًا كما ورد في choices؛ tf وanswer إما «صح» أو «خطأ»؛ essay وanswer الإجابة النموذجية. ولكل سؤال question، ولكل الأسئلة explanation اختياري قصير.",
+  "- اجعل الأسئلة متنوعة، صحيحة يقينًا، وخالية من الغموض، ووزّعها إن طُلب أكثر من نوع.",
+  "- لا تكرر السؤال نفسه، ولا تخلط بين أنواع الأسئلة، ولا تخرج أكثر من 3 من أي نوع.",
+  "- لا تكتب نص الاختبار في الإجابة؛ اكتب جملة قصيرة تقول إن الاختبار جُهّز، وضع بياناته في أمر quiz.",
+  'صيغة أمر الاختبار (مثال):',
+  '{"tool":"quiz","data":{"title":"اختبار قصير في النحو","subject":"النحو","questions":[{"type":"mcq","question":"ما إعراب الفاعل؟","choices":["مرفوع","منصوب","مجرور","مجزوم"],"answer":"مرفوع","explanation":"الفاعل مرفوع دائمًا."},{"type":"tf","question":"المفعول به منصوب.","answer":"صح","explanation":"المفعول به منصوب."},{"type":"essay","question":"اذكر علامات الرفع الأصلية.","answer":"الضمة، والواو، والألف."}]}}',
+  "- عرض تقديمي (شرائح): إذا طلب المستخدم صراحةً تصميم عرض تقديمي أو برزنتيشن أو شرائح عن موضوع أو من معلومات قدّمها، أصدر أمر slides. لا تصدره إن لم يُطلب عرض.",
+  "- محتوى العرض: 6 إلى 10 شرائح محتوى، كل شريحة عنوان قصير (حتى 60 حرفًا) و2 إلى 5 نقاط مركّزة (كل نقطة حتى 110 أحرف، بلا رموز تعداد داخل النص)، مع ملاحظات متحدث اختيارية قصيرة. اجعل الترتيب منطقيًا: مقدمة، محاور، تفصيل، أمثلة، خلاصة. إن قدّم المستخدم معلومات محددة فابنِ عليها والتزم بها ولا تختلق أرقامًا أو شواهد غير واردة.",
+  "- طراز العرض theme: إما dark (زمردي داكن فخم) أو ivory (ورقي فاتح). اختر dark افتراضيًا إلا إذا طلب المستخدم فاتحًا.",
+  "- لا تكتب نص الشرائح داخل الإجابة؛ اكتب جملة قصيرة واحدة تقول إن العرض جُهّز، ثم أمر slides في آخر الرد.",
+  'صيغة أمر العرض (مثال):',
+  '{"tool":"slides","data":{"title":"الاستعارة التصريحية","subtitle":"مفهومها وأمثلتها في البلاغة العربية","theme":"dark","slides":[{"title":"ما الاستعارة؟","bullets":["تشبيه حُذف أحد طرفيه","اللفظ المستعار ينوب عن المشبَّه به","قرينة مانعة من إرادة المعنى الأصلي"],"note":"ابدأ بمثال محسوس من كلام الطلاب."},{"title":"أمثلة","bullets":["رأيت أسدًا يرمي","ينشر البنفسج عرفه","كتابٌ في جبهته شمس"]}]}}',
 ].join("\n");
 
 const WEB_SEARCH_PROMPT = [
@@ -4668,6 +4730,7 @@ function buildSystemPrompt(options: {
   toolsEnabled?: boolean;
   power?: PowerLevel;
   route?: RoutePlan | null;
+  standalone?: boolean;
 }): string {
   // نضع التعليمات الثابتة أولًا حتى يستفيد مزوّد النموذج من تخزين البادئة
   // إن كان يدعمه، ثم يأتي السياق المتغير بعده.
@@ -4677,7 +4740,9 @@ function buildSystemPrompt(options: {
   }).format(new Date());
 
   const sections = [
-    IBNAFARIS_VOICE_PROMPT,
+    options.standalone
+      ? IBNAFARIS_VOICE_PROMPT_STANDALONE
+      : IBNAFARIS_VOICE_PROMPT,
     IBNAFARIS_POLICY_PROMPT,
     `التاريخ الحالي في سلطنة عمان: ${today}. في الأسئلة الزمنية (المواعيد، الدرجات، الأنظمة، الإحصاءات) لا تخمّن، ووجّه المستخدم إلى المصدر الرسمي عند الحاجة.`,
     BALANCED_ANSWER_PROMPT,
@@ -4693,7 +4758,11 @@ function buildSystemPrompt(options: {
     route.intent === "study" ||
     route.intent === "platform";
   if (options.toolsEnabled && toolsAllowedByRoute) {
-    sections.push(TOOLS_PROMPT, GRADE_SCALE_PROMPT);
+    if (options.standalone) {
+      sections.push(TOOLS_PROMPT_STANDALONE);
+    } else {
+      sections.push(TOOLS_PROMPT, GRADE_SCALE_PROMPT);
+    }
   }
 
   if (options.pagePrompt) sections.push(options.pagePrompt);
@@ -4749,6 +4818,7 @@ function buildSystemPrompt(options: {
 
 Deno.serve(async (request) => {
   const origin = request.headers.get("origin");
+  const standalone = isStandaloneOrigin(origin);
 
   if (!isOriginAllowed(origin)) {
     return jsonResponse({ error: "المصدر غير مسموح." }, 403, origin);
@@ -5040,7 +5110,7 @@ Deno.serve(async (request) => {
     );
   }
 
-  const pageContextInput = PAGE_CONTEXT_ENABLED
+  const pageContextInput = PAGE_CONTEXT_ENABLED && !standalone
     ? normalizePageContext(body?.context)
     : null;
 
@@ -5182,6 +5252,7 @@ Deno.serve(async (request) => {
         conversationSnippet:
           [conversationSummary, priorTurns].filter(Boolean).join("\n").slice(0, 900) || undefined,
         pageLine: describePageForScope(pageContextInput) ?? undefined,
+        standalone,
         apiKey: DEEPSEEK_API_KEY,
         apiUrl: DEEPSEEK_API_URL,
         model: DEEPSEEK_MODEL,
@@ -5240,6 +5311,7 @@ Deno.serve(async (request) => {
       // في مسار المعرفة حتى يُستدعى نص المقاييس.
       const explicitRootEarly = extractExplicitRoot(retrievalQuestion);
       const siteSelfQuestion =
+        !standalone &&
         isRawafidSelfQuestion(retrievalQuestion) &&
         !explicitRootEarly &&
         !retrievalQuestion.includes("مقاييس");
@@ -5266,7 +5338,8 @@ Deno.serve(async (request) => {
       const requestSiteUrl = siteUrlForOrigin(origin);
       // سؤال عن فيلم من أفلام المنصة: نقرأ مكتبة الأفلام الرسمية ونطابق
       // العنوان، فلا نرفض السؤال بحجة الخروج من التخصص.
-      const filmQuestion = !skipExternalSources && isFilmQuestion(question);
+      const filmQuestion =
+        !standalone && !skipExternalSources && isFilmQuestion(question);
       const [
         scopeDecision,
         pageContext,
@@ -5286,10 +5359,13 @@ Deno.serve(async (request) => {
                 buildScopeContext(messages),
                 pageContextInput,
                 auxiliaryUsage,
+                standalone,
               ),
-        resolvePageContext(pageContextInput, requestSiteUrl),
-        loadProfiles(requestSiteUrl),
-        loadMaterialsIndex(requestSiteUrl),
+        standalone
+          ? Promise.resolve(null)
+          : resolvePageContext(pageContextInput, requestSiteUrl),
+        standalone ? Promise.resolve(null) : loadProfiles(requestSiteUrl),
+        standalone ? Promise.resolve([]) : loadMaterialsIndex(requestSiteUrl),
         siteSelfQuestion
           ? loadSiteSelfContext(requestSiteUrl)
           : Promise.resolve(null),
@@ -5321,7 +5397,10 @@ Deno.serve(async (request) => {
         };
 
         send({ type: "quota", quota: refunded });
-        send({ type: "answer", text: SCOPE_BRIDGE_TEXT });
+        send({
+          type: "answer",
+          text: standalone ? SCOPE_BRIDGE_TEXT_STANDALONE : SCOPE_BRIDGE_TEXT,
+        });
         send({ type: "done" });
         close();
         return;
@@ -5332,7 +5411,7 @@ Deno.serve(async (request) => {
       if (page) {
         page = await resolvePostCourseContext(
           page,
-          profiles,
+          profiles!,
           materials,
           requestSiteUrl,
         );
@@ -5340,16 +5419,18 @@ Deno.serve(async (request) => {
 
       // المقرر: من الصفحة أولًا، ثم من نص السؤال.
       const courseCode =
-        page?.courseCode ??
-        detectCourseFromQuestion(question, profiles, materials);
-      const courseData = courseCode
+        standalone
+          ? null
+          : page?.courseCode ??
+            detectCourseFromQuestion(question, profiles!, materials);
+      const courseData = !standalone && courseCode
         ? await fetchCourse(courseCode, requestSiteUrl)
         : null;
 
       // مقرر جديد بلا ملف تعليمات؟ نشتق تعليمات عامة من بيانات المقرر نفسها،
       // فلا يبقى بلا سياق عند إضافته إلى روافد.
       const configuredCourseProfile = courseCode
-        ? profiles.courses?.[courseCode] ?? null
+        ? profiles?.courses?.[courseCode] ?? null
         : null;
       const courseProfile: CourseProfile | null =
         configuredCourseProfile ??
@@ -5365,9 +5446,11 @@ Deno.serve(async (request) => {
         courseProfile && typeof courseProfile.branch === "string"
           ? courseProfile.branch
           : null;
-      const branchId = courseBranch ?? detectBranch(question, profiles);
+      const branchId = standalone
+        ? null
+        : courseBranch ?? detectBranch(question, profiles!);
       const branchProfile = branchId
-        ? profiles.branches?.[branchId] ?? null
+        ? profiles?.branches?.[branchId] ?? null
         : null;
 
       // سؤال مثل «ما هذا؟» لا يحمل كلمات بحث؛ نضمّ إليه عنوان الصفحة أو
@@ -5394,11 +5477,12 @@ Deno.serve(async (request) => {
         !routeNeeds || routeNeeds.includes(need as never);
       // الموجّه قد يستغني عن جلب روافد مسبقًا؛ تبقى الأدوات قادرة على جلبها لاحقًا.
       const skipRawafid =
-        Boolean(routeNeeds) &&
+        standalone ||
+        (Boolean(routeNeeds) &&
         !routeNeeds!.includes("rawafid") &&
         !pageContextInput &&
         !siteSelfQuestion &&
-        !filmQuestion;
+        !filmQuestion);
       const [rawafid, studyPlanPrompt] = await Promise.all([
         skipRawafid
           ? Promise.resolve({ context: "", snippets: [] as RawafidSnippet[] })
@@ -5410,7 +5494,9 @@ Deno.serve(async (request) => {
               requestSiteUrl,
               pageScopedQuestion,
             ),
-        buildStudyPlanPrompt(retrievalQuestion, page, requestSiteUrl),
+        standalone
+          ? Promise.resolve(null)
+          : buildStudyPlanPrompt(retrievalQuestion, page, requestSiteUrl),
       ]);
       const rawafidContext = rawafid.context;
       // وجود نص المقال المفتوح يعني أن لدينا المصدر الأقرب لسؤال المستخدم؛
@@ -5567,6 +5653,7 @@ Deno.serve(async (request) => {
         toolsEnabled: clientToolsEnabled,
         power,
         route,
+        standalone,
       });
 
       if (debugTimings) {
@@ -5620,7 +5707,11 @@ Deno.serve(async (request) => {
         ...messages.map((message) => ({ role: message.role, content: message.content })),
       ];
 
-      const agentTools = route ? AGENT_TOOLS : null;
+      const agentTools = route
+        ? standalone
+          ? AGENT_TOOLS.filter((tool) => tool.function.name !== "search_rawafid")
+          : AGENT_TOOLS
+        : null;
       const MAX_AGENT_STEPS = 3;
       const TOOL_FENCE_START = /```(?:ibnfaris-tool|ibn-faris-tool|tool-json)/i;
       const STREAM_HOLD_CHARS = 48;
@@ -5668,6 +5759,7 @@ Deno.serve(async (request) => {
           }
 
           if (call.name === "search_rawafid") {
+            if (standalone) return "أداة غير متاحة.";
             const query = cleanArg(args.query, 200);
             if (!query) return "استعلام فارغ.";
             const result = await retrieveRawafidContext(

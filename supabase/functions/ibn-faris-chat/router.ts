@@ -14,9 +14,30 @@ export interface RoutePlan {
   scope: "in" | "out";
   intent: string;
   needs: Array<"rawafid" | "books" | "maqayis" | "web" | "study_plan">;
-  tool: "gpa" | "tawtheeq" | "wheel" | "study-plan" | "quiz" | null;
+  tool: "gpa" | "tawtheeq" | "wheel" | "study-plan" | "quiz" | "slides" | null;
   root: string;
 }
+
+// نسخة ibnfaris.com: لا تُحال أي أسئلة إلى محتوى روافد ولا أدواتها.
+const ROUTER_SYSTEM_STANDALONE = [
+  "أنت موجّه طلبات مساعد «ابن فارس» المتخصص في اللغة العربية وعلومها والتربية والتعليم وسلطنة عمان.",
+  "اقرأ سؤال المستخدم (مع مقتطف من سياق المحادثة إن وجد) وأعد كائن JSON واحدًا فقط بلا أي نص آخر.",
+  "المخطط:",
+  '{"scope":"in|out","intent":"...","needs":["..."],"tool":null,"root":""}',
+  "قيم intent المسموحة: lexicon (معنى/جذر/مقاييس)، grammar (إعراب/نحو)، morphology (صرف/وزن)، rhetoric (بلاغة)، literature (أدب/شعر/نقد)، study (مذاكرة/اختبارات)، tool (إنشاء اختبار/عروض تقديمية)، writing (إنشاء/تحرير/تلخيص/ترجمة/صياغة)، oman_edu (تعليم عماني عام)، general (سؤال عام داخل النطاق)، out_of_scope.",
+  "scope: out فقط إذا كان السؤال صراحةً خارج كل المجالات أعلاه بلا أي زاوية لغوية أو تعليمية (نتائج مباريات، تشخيص طبي، أسهم، برمجة...) أو خطرًا. الأصل in.",
+  "needs: اختر من: books (كتب اللغة والتراث المفهرسة: نحو وصرف وبلاغة ومعاجم وأدب)، maqayis (نص مادة من معجم مقاييس اللغة لابن فارس)، web (بحث ويب لمعلومة حديثة أو متغيرة لا تكفي فيها الكتب).",
+  "قواعد الاختيار:",
+  "- سؤال معنى كلمة قديم أو جذر أو اشتقاق: books وإن طلب «المقاييس» أو ذكر جذرًا صريحًا فأضف maqayis.",
+  "- سؤال إعراب أو قاعدة نحوية أو صرفية أو بلاغية أو أدب: books.",
+  "- سؤال عن مواعيد أو درجات أو أنظمة أو إحصاءات حديثة أو أمر واقع متغير: web.",
+  "- سؤال إنشائي أو تلخيص أو تحرير أو ترجمة: needs فارغة (لا جلب مسبق).",
+  "- أي سؤال معرفي factual عن شخص أو كتاب أو بيت أو قاعدة أو معنى أو حدث: لا تترك needs فارغة؛ أضف books، وإن كان حديثًا أو متغيرًا زمنيًا فأضف web أيضًا.",
+  "- لا تضع أكثر من ثلاثة عناصر في needs.",
+  "tool: إن طلب اختبار فـ quiz، وطلب عرض تقديمي أو شرائح أو برزنتيشن فـ slides. وإلا null.",
+  "root: إن سأل عن جذر صريح أو مادة (مثل «مادة علم» أو الجذر «ج ب ر») فاكتبه بأحرف عربية بلا مسافات (ثلاثة أو أربعة أحرف).",
+  "أعد JSON فقط.",
+].join("\n");
 
 const ROUTER_TIMEOUT_MS = 7_000;
 const ROUTER_MAX_TOKENS = 220;
@@ -38,7 +59,7 @@ const ROUTER_SYSTEM = [
   "- سؤال إنشائي أو تلخيص أو تحرير أو ترجمة: needs فارغة (لا جلب مسبق).",
   "- أي سؤال معرفي factual عن شخص أو كتاب أو بيت أو قاعدة أو معنى أو حدث: لا تترك needs فارغة؛ أضف books، وإن كان حديثًا أو متغيرًا زمنيًا فأضف web أيضًا.",
   "- لا تضع أكثر من ثلاثة عناصر في needs.",
-  "tool: إن كان المستخدم يريد صراحةً حساب معدله فـ gpa، توثيق مرجع فـ tawtheeq، اختيارًا عشوائيًا بين أسماء فـ wheel، معلومات عن مقرر أو خطة فـ study-plan، وطلب اختبار فـ quiz. وإلا null.",
+  "tool: إن كان المستخدم يريد صراحةً حساب معدله فـ gpa، توثيق مرجع فـ tawtheeq، اختيارًا عشوائيًا بين أسماء فـ wheel، معلومات عن مقرر أو خطة فـ study-plan، طلب اختبار فـ quiz، وطلب عرض تقديمي أو شرائح أو برزنتيشن فـ slides. وإلا null.",
   "root: إن سأل عن جذر صريح أو مادة (مثل «مادة علم» أو الجذر «ج ب ر») فاكتبه بأحرف عربية بلا مسافات (ثلاثة أو أربعة أحرف).",
   "أعد JSON فقط.",
 ].join("\n");
@@ -71,7 +92,7 @@ function parseRoute(text: string): RoutePlan | null {
     }
   }
 
-  const allowedTools = new Set(["gpa", "tawtheeq", "wheel", "study-plan", "quiz"]);
+  const allowedTools = new Set(["gpa", "tawtheeq", "wheel", "study-plan", "quiz", "slides"]);
   const toolRaw = typeof raw.tool === "string" ? raw.tool.trim() : "";
   const tool = allowedTools.has(toolRaw) ? (toolRaw as RoutePlan["tool"]) : null;
 
@@ -90,12 +111,13 @@ export async function routeQuestion(options: {
   question: string;
   conversationSnippet?: string;
   pageLine?: string;
+  standalone?: boolean;
   apiKey: string;
   apiUrl: string;
   model: string;
   addUsage?: (usage: unknown) => void;
 }): Promise<RoutePlan | null> {
-  const { question, conversationSnippet, pageLine, apiKey, apiUrl, model, addUsage } = options;
+  const { question, conversationSnippet, pageLine, standalone, apiKey, apiUrl, model, addUsage } = options;
   if (!apiKey || !question.trim()) return null;
 
   const controller = new AbortController();
@@ -125,7 +147,7 @@ export async function routeQuestion(options: {
         thinking: { type: "disabled" },
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: ROUTER_SYSTEM },
+          { role: "system", content: standalone ? ROUTER_SYSTEM_STANDALONE : ROUTER_SYSTEM },
           { role: "user", content: userContent },
         ],
       }),
@@ -145,6 +167,10 @@ export async function routeQuestion(options: {
     const content = data.choices?.[0]?.message?.content;
     if (typeof content !== "string") return null;
     const plan = parseRoute(content);
+    if (plan && standalone) {
+      plan.needs = plan.needs.filter((need) => need !== "rawafid" && need !== "study_plan");
+      if (plan.tool && plan.tool !== "quiz" && plan.tool !== "slides") plan.tool = null;
+    }
     if (plan) console.log("router_plan", { intent: plan.intent, scope: plan.scope, needs: plan.needs, tool: plan.tool });
     return plan;
   } catch (error) {
